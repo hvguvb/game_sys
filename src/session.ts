@@ -10,6 +10,8 @@ export type Session = {
   hourlyRate: number;
   endTime: Date | null;
   discount: number;
+  extraDebt?: number;
+  debtor?: string;
   finalAmount: number | null;
 };
 

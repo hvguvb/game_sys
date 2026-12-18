@@ -47,3 +47,12 @@ h3 { margin: 8px 0 0; font-size: 21px; }
 .status.paused, .pause-button, .day-actions .pause-all { background: #fff0cb; color: #794800; }
 .business-day .pause-note { color: #794800; font-weight: bold; }
 .pause-button:disabled { opacity: .55; cursor: default; }
+
+.debts, .confirmation-card { max-height: 90vh; overflow-y: auto; }
+.debts { width: min(460px, 94%); color: inherit; border: 0; border-radius: 14px; padding: 24px; }
+.debts::backdrop { background: rgba(20, 30, 45, .55); }
+.debt-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px solid #edf0f5; overflow-wrap: anywhere; }
+.debts-button, .debt-row button { border: 0; padding: 10px 14px; border-radius: 7px; background: #e8edf8; color: #263962; font: inherit; cursor: pointer; }
+.debts > strong { display: block; margin: 16px 0; }
+.debts button:disabled { opacity: .55; cursor: default; }
+.confirmation-card .discount-actions { margin-top: 14px; }

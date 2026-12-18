@@ -1,9 +1,12 @@
+import type { Balance, DebtEntry } from './debts'
 import type { Session } from './session'
 
 // A day owns its sessions even when play continues past midnight.
 export type BusinessDay = {
   openedAt: Date
   closedAt: Date | null
+  openingBalances?: Balance[]
+  entries?: DebtEntry[]
   pausedAll?: boolean
   sessions: Session[]
   revision: number

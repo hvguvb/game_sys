@@ -1,3 +1,5 @@
+import { balances, cleanName } from './debts'
+import { DebtPanel } from './DebtPanel'
 import { accessDay, type BusinessDay } from './businessDay'
 import { useEffect, useState } from 'react'
 import { calculatePrice, playingMinutes, togglePause, roundPrice, type Session } from './session'
@@ -19,6 +21,9 @@ function ScreenCard({ screenNumber, consoleType, session, enabled, pausedAll, sa
   const [now, setNow] = useState(() => Date.now())
   const [error, setError] = useState('')
   const [endTime, setEndTime] = useState<Date | null>(null)
+  const [credit, setCredit] = useState(false)
+  const [customer, setCustomer] = useState('')
+  const [extra, setExtra] = useState('')
   const [discount, setDiscount] = useState(0)
 
   // Update the displayed elapsed time while a session is active; clean up the timer afterward.
@@ -45,9 +50,9 @@ function ScreenCard({ screenNumber, consoleType, session, enabled, pausedAll, sa
 
   // Only clear the form after the payment has been saved.
   async function confirmPayment() {
-    if (!session || !endTime) return
+    if (!session || !endTime || (credit && !validDebt)) return
     const finished = session.pause ? togglePause(session, session.pause.reason, endTime) : session
-    const saved = await saveSession({ ...finished, endTime, discount, finalAmount: finalCost - discount })
+    const saved = await saveSession({ ...finished, endTime, discount, debtor: credit ? cleanName(customer) : undefined, finalAmount: due, extraDebt: credit ? extraAmount : 0 })
     if (saved) {
       setEndTime(null)
       setStartTime('')
@@ -62,6 +67,11 @@ function ScreenCard({ screenNumber, consoleType, session, enabled, pausedAll, sa
   // Freeze the final calculation at the time the operator clicks End session.
   const finalMinutes = session && endTime ? playingMinutes(session, endTime) : 0
   const finalCost = session && endTime ? roundPrice(calculatePrice(finalMinutes, session.hourlyRate)) : 0
+
+  const due = finalCost - discount
+  const extraAmount = Number(extra)
+  const validExtra = Number.isSafeInteger(extraAmount) && extraAmount >= 0 && extraAmount <= 999999999
+  const validDebt = cleanName(customer) && validExtra && due + extraAmount > 0
 
   return (
     <article className="screen-card">
@@ -80,7 +90,7 @@ function ScreenCard({ screenNumber, consoleType, session, enabled, pausedAll, sa
             onClick={() => saveSession(togglePause(session, 'individual', new Date()))}>
             {session.pause ? 'استئناف الجلسة' : 'إيقاف مؤقت'}
           </button>
-          <button className="end-button" type="button" onClick={() => { setEndTime(new Date()); setDiscount(0) }}>إنهاء الجلسة</button>
+          <button className="end-button" type="button" onClick={() => { setEndTime(new Date()); setDiscount(0); setCredit(false); setCustomer(''); setExtra('') }}>إنهاء الجلسة</button>
           {/* The payment confirmation can be cancelled without ending the session. */}
           {endTime && (
             <div className="confirmation" role="dialog" aria-modal="true" aria-label={`حساب الشاشة ${screenNumber}`}>
@@ -94,8 +104,16 @@ function ScreenCard({ screenNumber, consoleType, session, enabled, pausedAll, sa
                   <button type="button" disabled={discount === 0} onClick={() => setDiscount(Math.max(0, discount - 500))}>تراجع 500</button>
                 </div>
                 <p><strong>المطلوب: {(finalCost - discount).toLocaleString('en-US')} ل.س</strong></p>
+                <label><input type="checkbox" checked={credit} onChange={e => setCredit(e.target.checked)} /> تسجيل كدين</label>
+                {credit && <div className="session-form">
+                  <label>اسم الزبون<input list="customers" value={customer} onChange={e => setCustomer(e.target.value)} /></label>
+                  <label>مبلغ إضافي مثل السناكات (اختياري)
+                    <input type="number" min="0" max="999999999" value={extra} onChange={e => setExtra(e.target.value)} />
+                  </label>
+                  <strong>الدين الجديد · {(due + extraAmount).toLocaleString('en-US')} ل.س</strong>
+                </div>}
                 <div className="discount-actions">
-                  <button type="button" disabled={!enabled} onClick={confirmPayment}>تأكيد الدفع</button>
+                  <button type="button" disabled={!enabled || (credit && !validDebt)} onClick={confirmPayment}>{credit ? 'تأكيد الدين' : 'تأكيد الدفع'}</button>
                   <button type="button" onClick={() => { setEndTime(null); setDiscount(0) }}>إلغاء</button>
                 </div>
               </div>
@@ -142,7 +160,11 @@ function App() {
   const open = !!day && !day.closedAt
   const pausedAll = open && !!day?.pausedAll
   const active = day?.sessions.filter(session => !session.endTime) ?? []
-  const paid = day?.sessions.reduce((sum, session) => sum + (session.finalAmount ?? 0), 0) ?? 0
+  const accounts = balances(day?.openingBalances, day?.entries)
+  // Credit sales become cash only on the day the customer pays.
+  const cash = day?.sessions.reduce((sum, s) => sum + (s.debtor ? 0 : s.finalAmount ?? 0), 0) ?? 0
+  const repayments = day?.entries?.reduce((sum, e) => sum + (e.kind === 'repayment' ? e.amount : 0), 0) ?? 0
+  const paid = cash + repayments
 
   // Wait for storage before showing a new day, session or payment.
   async function saveDay(change: Omit<BusinessDay, 'revision'>) {
@@ -163,7 +185,13 @@ function App() {
     if (!day || !open || busy) return false
     if (pausedAll && !session.endTime) return false
     const others = day.sessions.filter(item => item.id !== session.id)
-    return saveDay({ ...day, sessions: [...others, session] })
+    // Save the finished session and its combined debt in one transaction.
+    const entries = [...(day.entries ?? [])]
+    if (session.debtor && session.endTime) {
+      entries.push({ kind: 'charge', name: session.debtor, at: session.endTime,
+        amount: (session.finalAmount ?? 0) + (session.extraDebt ?? 0) })
+    }
+    return saveDay({ ...day, sessions: [...others, session], entries })
   }
 
   // One timestamp and one database write keep all screens in sync.
@@ -202,8 +230,12 @@ function App() {
           {pausedAll && <p className="pause-note">الشاشات متوقفة مؤقتاً. استأنف الكل لبدء جلسات جديدة.</p>}
           {active.length > 0 && <p>أنهِ الجلسات النشطة قبل إغلاق يوم العمل ({active.length}).</p>}
         </div>
+        <DebtPanel accounts={accounts} enabled={open && !busy}
+          record={entry => day && open && !busy
+            ? saveDay({ ...day, entries: [...(day.entries ?? []), entry] })
+            : Promise.resolve(false)} />
         <div className="day-actions">
-          <button disabled={busy || open} onClick={() => saveDay({ openedAt: new Date(), closedAt: null, sessions: [] })}>فتح يوم العمل</button>
+          <button disabled={busy || open} onClick={() => saveDay({ openedAt: new Date(), closedAt: null, sessions: [], openingBalances: accounts })}>فتح يوم العمل</button>
           {open && <button className="pause-all" disabled={busy} onClick={toggleAll}>
             {pausedAll ? 'استئناف الكل' : 'إيقاف الكل مؤقتاً'}
           </button>}
