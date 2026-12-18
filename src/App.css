@@ -20,3 +20,11 @@ h3 { margin: 8px 0 0; font-size: 21px; }
 .error { color: #a52828; font-size: 13px; margin: 0; }
 .screens-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; }
 
+.end-button, .confirmation button { border: 0; border-radius: 7px; padding: 10px 14px; font: inherit; cursor: pointer; }
+.end-button { width: 100%; background: #5269b1; color: white; }
+.confirmation { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(20, 30, 45, .55); z-index: 10; }
+.confirmation-card { width: 100%; max-width: 420px; padding: 24px; border-radius: 14px; background: white; }
+.confirmation-card p { margin: 16px 0; }
+.discount-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.confirmation button { background: #e8edf8; color: #263962; }
+.confirmation button:disabled { opacity: .5; cursor: default; }

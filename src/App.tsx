@@ -2,17 +2,14 @@ import { useEffect, useState } from 'react'
 import { calculatePrice, getDurationMinutes, roundPrice, type Session } from './session'
 import './App.css'
 
-function localDateTime(date: Date): string {
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
-
 function ScreenCard({ screenNumber, consoleType }: { screenNumber: number; consoleType: Session['consoleType'] }) {
   const [controllers, setControllers] = useState<Session['controllers']>(2)
-  const [startTime, setStartTime] = useState(() => localDateTime(new Date()))
+  const [startTime, setStartTime] = useState('')
   const [session, setSession] = useState<Session | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const [error, setError] = useState('')
+  const [endTime, setEndTime] = useState<Date | null>(null)
+  const [discount, setDiscount] = useState(0)
 
   useEffect(() => {
     if (!session) return
@@ -21,7 +18,7 @@ function ScreenCard({ screenNumber, consoleType }: { screenNumber: number; conso
   }, [session])
 
   function startSession() {
-    const start = new Date(startTime)
+    const start = startTime ? new Date(startTime) : new Date()
     if (Number.isNaN(start.getTime()) || start.getTime() > Date.now()) {
       setError('اختر وقت بداية صحيحاً، لا يتجاوز الوقت الحالي.')
       return
@@ -36,28 +33,51 @@ function ScreenCard({ screenNumber, consoleType }: { screenNumber: number; conso
   const minutes = session ? getDurationMinutes(session.startTime, new Date(now)) : 0
   const cost = session ? roundPrice(calculatePrice(Math.max(0, minutes), session.hourlyRate)) : 0
 
+  const finalMinutes = session && endTime ? Math.max(0, getDurationMinutes(session.startTime, endTime)) : 0
+  const finalCost = session && endTime ? roundPrice(calculatePrice(finalMinutes, session.hourlyRate)) : 0
+
   return (
     <article className="screen-card">
       <div className="card-header">
-        <div><span className="console-type">{consoleType}</span><h3>الشاشة {screenNumber.toLocaleString('ar-SY')}</h3></div>
+        <div><span className="console-type">{consoleType}</span><h3>الشاشة {screenNumber.toLocaleString('en-US')}</h3></div>
         <span className="status">{session ? 'مشغولة' : 'متاحة'}</span>
       </div>
       {session ? (
         <div className="card-details">
-          <p><span>وقت البداية</span><strong dir="ltr">{session.startTime.toLocaleString('ar-SY')}</strong></p>
+          <p><span>وقت البداية</span><strong dir="ltr">{session.startTime.toLocaleString('en-US')}</strong></p>
           <p><span>عدد القبضات</span><strong>{session.controllers}</strong></p>
-          <p><span>سعر الساعة</span><strong>{session.hourlyRate.toLocaleString('ar-SY')} ل.س</strong></p>
+          <p><span>سعر الساعة</span><strong>{session.hourlyRate.toLocaleString('en-US')} ل.س</strong></p>
           <p><span>المدة</span><strong>{Math.floor(minutes)} دقيقة</strong></p>
-          <p><span>التكلفة الحالية</span><strong>{cost.toLocaleString('ar-SY')} ل.س</strong></p>
+          <p><span>التكلفة الحالية</span><strong>{cost.toLocaleString('en-US')} ل.س</strong></p>
+          <button className="end-button" type="button" onClick={() => { setEndTime(new Date()); setDiscount(0) }}>إنهاء الجلسة</button>
+          {endTime && (
+            <div className="confirmation" role="dialog" aria-modal="true" aria-label={`حساب الشاشة ${screenNumber}`}>
+              <div className="confirmation-card">
+                <h3>حساب الشاشة {screenNumber}</h3>
+                <p>وقت النهاية: <span dir="ltr">{endTime.toLocaleString('en-US')}</span></p>
+                <p>المبلغ الأصلي: {finalCost.toLocaleString('en-US')} ل.س</p>
+                <p>الخصم: {discount.toLocaleString('en-US')} ل.س</p>
+                <div className="discount-actions">
+                  <button type="button" disabled={discount >= finalCost} onClick={() => setDiscount(Math.min(finalCost, discount + 500))}>خصم 500</button>
+                  <button type="button" disabled={discount === 0} onClick={() => setDiscount(Math.max(0, discount - 500))}>تراجع 500</button>
+                </div>
+                <p><strong>المطلوب: {(finalCost - discount).toLocaleString('en-US')} ل.س</strong></p>
+                <div className="discount-actions">
+                  <button type="button" onClick={() => { setSession(null); setEndTime(null); setStartTime(''); setDiscount(0) }}>تأكيد الدفع</button>
+                  <button type="button" onClick={() => { setEndTime(null); setDiscount(0) }}>إلغاء</button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <div className="session-form">
           <label>عدد القبضات
             <select value={controllers} onChange={(event) => setControllers(Number(event.target.value) as Session['controllers'])}>
-              <option value={1}>١</option><option value={2}>٢</option><option value={3}>٣</option><option value={4}>٤</option>
+              <option value={1}>1</option><option value={2}>2</option><option value={3}>3</option><option value={4}>4</option>
             </select>
           </label>
-          <label>وقت البداية
+          <label>وقت البداية (اتركه فارغاً للوقت الحالي)
             <input type="datetime-local" value={startTime} onChange={(event) => setStartTime(event.target.value)} />
           </label>
           {error && <p role="alert" className="error">{error}</p>}
@@ -89,3 +109,6 @@ function App() {
 }
 
 export default App
+
+
+
