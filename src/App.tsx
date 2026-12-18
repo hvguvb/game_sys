@@ -1,6 +1,6 @@
 import { accessDay, type BusinessDay } from './businessDay'
 import { useEffect, useState } from 'react'
-import { calculatePrice, getDurationMinutes, roundPrice, type Session } from './session'
+import { calculatePrice, playingMinutes, togglePause, roundPrice, type Session } from './session'
 import './App.css'
 
 type CardProps = {
@@ -8,11 +8,12 @@ type CardProps = {
   consoleType: Session['consoleType']
   session: Session | null
   enabled: boolean
+  pausedAll: boolean
   saveSession: (session: Session) => Promise<boolean>
 }
 
 // The day owns the sessions. Each card manages its own form and timer.
-function ScreenCard({ screenNumber, consoleType, session, enabled, saveSession }: CardProps) {
+function ScreenCard({ screenNumber, consoleType, session, enabled, pausedAll, saveSession }: CardProps) {
   const [controllers, setControllers] = useState<Session['controllers']>(2)
   const [startTime, setStartTime] = useState('')
   const [now, setNow] = useState(() => Date.now())
@@ -22,7 +23,7 @@ function ScreenCard({ screenNumber, consoleType, session, enabled, saveSession }
 
   // Update the displayed elapsed time while a session is active; clean up the timer afterward.
   useEffect(() => {
-    if (!session) return
+    if (!session || session.pause) return
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [session])
@@ -45,7 +46,8 @@ function ScreenCard({ screenNumber, consoleType, session, enabled, saveSession }
   // Only clear the form after the payment has been saved.
   async function confirmPayment() {
     if (!session || !endTime) return
-    const saved = await saveSession({ ...session, endTime, discount, finalAmount: finalCost - discount })
+    const finished = session.pause ? togglePause(session, session.pause.reason, endTime) : session
+    const saved = await saveSession({ ...finished, endTime, discount, finalAmount: finalCost - discount })
     if (saved) {
       setEndTime(null)
       setStartTime('')
@@ -54,18 +56,18 @@ function ScreenCard({ screenNumber, consoleType, session, enabled, saveSession }
   }
 
   // Calculate the live cost from the current time; clamp negative durations to zero.
-  const minutes = session ? getDurationMinutes(session.startTime, new Date(now)) : 0
+  const minutes = session ? playingMinutes(session, new Date(now)) : 0
   const cost = session ? roundPrice(calculatePrice(Math.max(0, minutes), session.hourlyRate)) : 0
 
   // Freeze the final calculation at the time the operator clicks End session.
-  const finalMinutes = session && endTime ? Math.max(0, getDurationMinutes(session.startTime, endTime)) : 0
+  const finalMinutes = session && endTime ? playingMinutes(session, endTime) : 0
   const finalCost = session && endTime ? roundPrice(calculatePrice(finalMinutes, session.hourlyRate)) : 0
 
   return (
     <article className="screen-card">
       <div className="card-header">
         <div><span className="console-type">{consoleType}</span><h3>الشاشة {screenNumber.toLocaleString('en-US')}</h3></div>
-        <span className="status">{session ? 'مشغولة' : 'متاحة'}</span>
+        <span className={session?.pause ? 'status paused' : 'status'}>{session?.pause ? 'متوقفة مؤقتاً' : session ? 'مشغولة' : 'متاحة'}</span>
       </div>
       {session ? (
         <div className="card-details">
@@ -74,6 +76,10 @@ function ScreenCard({ screenNumber, consoleType, session, enabled, saveSession }
           <p><span>سعر الساعة</span><strong>{session.hourlyRate.toLocaleString('en-US')} ل.س</strong></p>
           <p><span>المدة</span><strong>{Math.floor(minutes)} دقيقة</strong></p>
           <p><span>التكلفة الحالية</span><strong>{cost.toLocaleString('en-US')} ل.س</strong></p>
+          <button className="pause-button" disabled={!enabled || pausedAll}
+            onClick={() => saveSession(togglePause(session, 'individual', new Date()))}>
+            {session.pause ? 'استئناف الجلسة' : 'إيقاف مؤقت'}
+          </button>
           <button className="end-button" type="button" onClick={() => { setEndTime(new Date()); setDiscount(0) }}>إنهاء الجلسة</button>
           {/* The payment confirmation can be cancelled without ending the session. */}
           {endTime && (
@@ -114,7 +120,7 @@ function ScreenCard({ screenNumber, consoleType, session, enabled, saveSession }
             <input type="datetime-local" value={startTime} onChange={(event) => setStartTime(event.target.value)} />
           </label>
           {error && <p role="alert" className="error">{error}</p>}
-          <button type="button" disabled={!enabled} onClick={startSession}>بدء الجلسة</button>
+          <button type="button" disabled={!enabled || pausedAll} onClick={startSession}>بدء الجلسة</button>
         </div>
       )}
     </article>
@@ -134,6 +140,7 @@ function App() {
   }, [])
 
   const open = !!day && !day.closedAt
+  const pausedAll = open && !!day?.pausedAll
   const active = day?.sessions.filter(session => !session.endTime) ?? []
   const paid = day?.sessions.reduce((sum, session) => sum + (session.finalAmount ?? 0), 0) ?? 0
 
@@ -154,8 +161,21 @@ function App() {
 
   async function saveSession(session: Session) {
     if (!day || !open || busy) return false
+    if (pausedAll && !session.endTime) return false
     const others = day.sessions.filter(item => item.id !== session.id)
     return saveDay({ ...day, sessions: [...others, session] })
+  }
+
+  // One timestamp and one database write keep all screens in sync.
+  function toggleAll() {
+    if (!day || !open || busy) return
+    const at = new Date()
+    const sessions = day.sessions.map(session => {
+      if (session.endTime) return session
+      if (pausedAll && session.pause?.reason !== 'all') return session
+      return togglePause(session, 'all', at)
+    })
+    void saveDay({ ...day, sessions, pausedAll: !pausedAll })
   }
 
   function closeDay() {
@@ -179,10 +199,14 @@ function App() {
             {day.closedAt && <p>الإغلاق <bdi dir="ltr">{day.closedAt.toLocaleString('en-GB')}</bdi></p>}
             <p>الجلسات المكتملة {day.sessions.length - active.length} · المقبوضات {paid.toLocaleString('en-US')} ل.س</p>
           </>}
+          {pausedAll && <p className="pause-note">الشاشات متوقفة مؤقتاً. استأنف الكل لبدء جلسات جديدة.</p>}
           {active.length > 0 && <p>أنهِ الجلسات النشطة قبل إغلاق يوم العمل ({active.length}).</p>}
         </div>
         <div className="day-actions">
           <button disabled={busy || open} onClick={() => saveDay({ openedAt: new Date(), closedAt: null, sessions: [] })}>فتح يوم العمل</button>
+          {open && <button className="pause-all" disabled={busy} onClick={toggleAll}>
+            {pausedAll ? 'استئناف الكل' : 'إيقاف الكل مؤقتاً'}
+          </button>}
           <button disabled={busy || !open || active.length > 0} onClick={closeDay}>إغلاق يوم العمل</button>
         </div>
       </section>
@@ -192,7 +216,7 @@ function App() {
         {/* Screens 1–6 are PS4; screen 7 is PS5. */}
         <div className="screens-grid">
           {[1, 2, 3, 4, 5, 6, 7].map((number) => (
-            <ScreenCard key={number} enabled={open && !busy} saveSession={saveSession}
+            <ScreenCard key={number} pausedAll={pausedAll} enabled={open && !busy} saveSession={saveSession}
               session={active.find(item => item.screenNumber === number) ?? null}
               screenNumber={number} consoleType={number === 7 ? 'PS5' : 'PS4'} />
           ))}

@@ -42,3 +42,8 @@ h3 { margin: 8px 0 0; font-size: 21px; }
 .day-actions button { padding: 12px; border: 0; border-radius: 7px; background: #19764e; color: white; font: inherit; cursor: pointer; }
 .day-actions button:last-child { background: #a52828; }
 .day-actions button:disabled, .session-form > button:disabled { background: #edf0f5; color: #657086; cursor: default; }
+
+.pause-button { width: 100%; margin-bottom: 8px; padding: 10px; font: inherit; border: none; border-radius: 7px; cursor: pointer; }
+.status.paused, .pause-button, .day-actions .pause-all { background: #fff0cb; color: #794800; }
+.business-day .pause-note { color: #794800; font-weight: bold; }
+.pause-button:disabled { opacity: .55; cursor: default; }

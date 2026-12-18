@@ -4,6 +4,7 @@ import type { Session } from './session'
 export type BusinessDay = {
   openedAt: Date
   closedAt: Date | null
+  pausedAll?: boolean
   sessions: Session[]
   revision: number
 }
