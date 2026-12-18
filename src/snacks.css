@@ -1,0 +1,15 @@
+.snacks { background: white; padding: 18px 20px; border: 1px solid #e0e6ef; border-radius: 14px; margin-bottom: 24px; }
+.snacks summary { cursor: pointer; color: #263962; font-weight: bold; }
+.snacks[open] summary { margin-bottom: 18px; }
+.snacks h3 { font-size: 17px; margin: 18px 0 12px; }
+.snack-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(210px,100%),1fr)); gap: 10px; }
+.snack-grid label, .snack-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; overflow-wrap: anywhere; }
+.snack-grid label { background: #f4f6fa; padding: 12px; border-radius: 10px; justify-content: space-between; }
+.snack-grid small { display: block; color: #526078; margin-top: 5px; }
+.snack-row { padding: 14px 0; border-bottom: 1px solid #edf0f5; }
+.snacks input:not([type=checkbox]) { border: 1px solid #c4cee0; border-radius: 7px; padding: 9px; font: inherit; max-width: 100%; }
+.snack-grid input { width: 76px; }
+.snacks button { font: inherit; border: 0; border-radius: 7px; padding: 9px 14px; background: #e8edf8; color: #263962; cursor: pointer; }
+.snacks .primary { background: #5269b1; color: white; }
+.snacks button:disabled { opacity: .5; cursor: default; }
+.snacks [role=status] { display: block; margin-top: 10px; color: #19764e; }

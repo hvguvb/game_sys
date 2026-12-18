@@ -1,5 +1,5 @@
 export type Balance = { name: string; amount: number }
-export type DebtEntry = Balance & { kind: 'charge' | 'repayment'; at: Date }
+export type DebtEntry = Balance & { kind: 'charge' | 'repayment'; at: Date; saleId?: number }
 
 // Names are the only customer identifier. Ignore spacing and letter case.
 export function cleanName(name: string) {

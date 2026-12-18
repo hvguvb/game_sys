@@ -1,3 +1,4 @@
+import type { Product, Sale } from './snacks'
 import type { Balance, DebtEntry } from './debts'
 import type { Session } from './session'
 
@@ -8,6 +9,8 @@ export type BusinessDay = {
   openingBalances?: Balance[]
   entries?: DebtEntry[]
   pausedAll?: boolean
+  products?: Product[]
+  sales?: Sale[]
   sessions: Session[]
   revision: number
 }

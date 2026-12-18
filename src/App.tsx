@@ -1,3 +1,5 @@
+import { Snacks } from './SnackPanel'
+import { total } from './snacks'
 import { balances, cleanName } from './debts'
 import { DebtPanel } from './DebtPanel'
 import { accessDay, type BusinessDay } from './businessDay'
@@ -164,7 +166,8 @@ function App() {
   // Credit sales become cash only on the day the customer pays.
   const cash = day?.sessions.reduce((sum, s) => sum + (s.debtor ? 0 : s.finalAmount ?? 0), 0) ?? 0
   const repayments = day?.entries?.reduce((sum, e) => sum + (e.kind === 'repayment' ? e.amount : 0), 0) ?? 0
-  const paid = cash + repayments
+  const snackCash = day?.sales?.reduce((sum, sale) => sum + (sale.customer ? 0 : total(sale.lines)), 0) ?? 0
+  const paid = cash + repayments + snackCash
 
   // Wait for storage before showing a new day, session or payment.
   async function saveDay(change: Omit<BusinessDay, 'revision'>) {
@@ -235,7 +238,7 @@ function App() {
             ? saveDay({ ...day, entries: [...(day.entries ?? []), entry] })
             : Promise.resolve(false)} />
         <div className="day-actions">
-          <button disabled={busy || open} onClick={() => saveDay({ openedAt: new Date(), closedAt: null, sessions: [], openingBalances: accounts })}>فتح يوم العمل</button>
+          <button disabled={busy || open} onClick={() => saveDay({ openedAt: new Date(), closedAt: null, sessions: [], openingBalances: accounts, products: day?.products })}>فتح يوم العمل</button>
           {open && <button className="pause-all" disabled={busy} onClick={toggleAll}>
             {pausedAll ? 'استئناف الكل' : 'إيقاف الكل مؤقتاً'}
           </button>}
@@ -243,6 +246,7 @@ function App() {
         </div>
       </section>
       {warning && <p role="alert" className="error">{warning}</p>}
+      {day && <Snacks key={day.openedAt.getTime()} day={day} busy={busy} save={saveDay} />}
       <section aria-labelledby="screens-title">
         <h2 id="screens-title">الشاشات</h2>
         {/* Screens 1–6 are PS4; screen 7 is PS5. */}
@@ -259,6 +263,7 @@ function App() {
 }
 
 export default App
+
 
 
 
