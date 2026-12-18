@@ -1,12 +1,20 @@
+import { accessDay, type BusinessDay } from './businessDay'
 import { useEffect, useState } from 'react'
 import { calculatePrice, getDurationMinutes, roundPrice, type Session } from './session'
 import './App.css'
 
-// Each screen card keeps its own session and form state.
-function ScreenCard({ screenNumber, consoleType }: { screenNumber: number; consoleType: Session['consoleType'] }) {
+type CardProps = {
+  screenNumber: number
+  consoleType: Session['consoleType']
+  session: Session | null
+  enabled: boolean
+  saveSession: (session: Session) => Promise<boolean>
+}
+
+// The day owns the sessions. Each card manages its own form and timer.
+function ScreenCard({ screenNumber, consoleType, session, enabled, saveSession }: CardProps) {
   const [controllers, setControllers] = useState<Session['controllers']>(2)
   const [startTime, setStartTime] = useState('')
-  const [session, setSession] = useState<Session | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const [error, setError] = useState('')
   const [endTime, setEndTime] = useState<Date | null>(null)
@@ -29,9 +37,20 @@ function ScreenCard({ screenNumber, consoleType }: { screenNumber: number; conso
     // Save the rate at the start so this session keeps the same rate.
     const baseRate = consoleType === 'PS4' ? 14000 : 17000
     const hourlyRate = baseRate + (controllers <= 2 ? 0 : controllers === 3 ? 2500 : 5000)
-    setSession({ id: `${screenNumber}-${Date.now()}`, screenNumber, consoleType, controllers, startTime: start, hourlyRate, endTime: null, discount: 0, finalAmount: null })
+    void saveSession({ id: `${screenNumber}-${Date.now()}`, screenNumber, consoleType, controllers, startTime: start, hourlyRate, endTime: null, discount: 0, finalAmount: null })
     setNow(Date.now())
     setError('')
+  }
+
+  // Only clear the form after the payment has been saved.
+  async function confirmPayment() {
+    if (!session || !endTime) return
+    const saved = await saveSession({ ...session, endTime, discount, finalAmount: finalCost - discount })
+    if (saved) {
+      setEndTime(null)
+      setStartTime('')
+      setDiscount(0)
+    }
   }
 
   // Calculate the live cost from the current time; clamp negative durations to zero.
@@ -51,7 +70,7 @@ function ScreenCard({ screenNumber, consoleType }: { screenNumber: number; conso
       {session ? (
         <div className="card-details">
           <p><span>وقت البداية</span><strong dir="ltr">{session.startTime.toLocaleString('en-US')}</strong></p>
-          <p><span>عدد القبضات</span><strong>{session.controllers}</strong></p>
+          <p><span>عدد القبضات</span><strong dir="ltr">{session.consoleType} ({session.controllers})</strong></p>
           <p><span>سعر الساعة</span><strong>{session.hourlyRate.toLocaleString('en-US')} ل.س</strong></p>
           <p><span>المدة</span><strong>{Math.floor(minutes)} دقيقة</strong></p>
           <p><span>التكلفة الحالية</span><strong>{cost.toLocaleString('en-US')} ل.س</strong></p>
@@ -70,7 +89,7 @@ function ScreenCard({ screenNumber, consoleType }: { screenNumber: number; conso
                 </div>
                 <p><strong>المطلوب: {(finalCost - discount).toLocaleString('en-US')} ل.س</strong></p>
                 <div className="discount-actions">
-                  <button type="button" onClick={() => { setSession(null); setEndTime(null); setStartTime(''); setDiscount(0) }}>تأكيد الدفع</button>
+                  <button type="button" disabled={!enabled} onClick={confirmPayment}>تأكيد الدفع</button>
                   <button type="button" onClick={() => { setEndTime(null); setDiscount(0) }}>إلغاء</button>
                 </div>
               </div>
@@ -79,16 +98,23 @@ function ScreenCard({ screenNumber, consoleType }: { screenNumber: number; conso
         </div>
       ) : (
         <div className="session-form">
-          <label>عدد القبضات
-            <select value={controllers} onChange={(event) => setControllers(Number(event.target.value) as Session['controllers'])}>
-              <option value={1}>1</option><option value={2}>2</option><option value={3}>3</option><option value={4}>4</option>
-            </select>
-          </label>
+          {/* Match the console and controller count labels in the lounge's spreadsheet. */}
+          <fieldset className="controllers">
+            <legend>عدد القبضات</legend>
+            <div dir="ltr">
+              {([1, 2, 3, 4] as const).map(count => (
+                <button key={count} type="button" aria-pressed={controllers === count}
+                  onClick={() => setControllers(count)}>
+                  {consoleType} ({count})
+                </button>
+              ))}
+            </div>
+          </fieldset>
           <label>وقت البداية (اتركه فارغاً للوقت الحالي)
             <input type="datetime-local" value={startTime} onChange={(event) => setStartTime(event.target.value)} />
           </label>
           {error && <p role="alert" className="error">{error}</p>}
-          <button type="button" onClick={startSession}>بدء الجلسة</button>
+          <button type="button" disabled={!enabled} onClick={startSession}>بدء الجلسة</button>
         </div>
       )}
     </article>
@@ -96,6 +122,48 @@ function ScreenCard({ screenNumber, consoleType }: { screenNumber: number; conso
 }
 
 function App() {
+  const [day, setDay] = useState<BusinessDay | null>(null)
+  const [busy, setBusy] = useState(true)
+  const [warning, setWarning] = useState('')
+
+  useEffect(() => {
+    accessDay().then(saved => {
+      setDay(saved)
+      setBusy(false)
+    }).catch(() => setWarning('تعذر تحميل يوم العمل. تحقق من التخزين المحلي وأعد تحميل الصفحة.'))
+  }, [])
+
+  const open = !!day && !day.closedAt
+  const active = day?.sessions.filter(session => !session.endTime) ?? []
+  const paid = day?.sessions.reduce((sum, session) => sum + (session.finalAmount ?? 0), 0) ?? 0
+
+  // Wait for storage before showing a new day, session or payment.
+  async function saveDay(change: Omit<BusinessDay, 'revision'>) {
+    setBusy(true)
+    try {
+      setDay(await accessDay(day, { ...change, revision: (day?.revision ?? 0) + 1 }))
+      setWarning('')
+      return true
+    } catch {
+      setWarning('تعذر الحفظ. تحقق من التخزين أو أعد تحميل الصفحة إذا كانت مفتوحة في نافذة أخرى.')
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function saveSession(session: Session) {
+    if (!day || !open || busy) return false
+    const others = day.sessions.filter(item => item.id !== session.id)
+    return saveDay({ ...day, sessions: [...others, session] })
+  }
+
+  function closeDay() {
+    if (!day || !open || active.length || busy) return
+    if (window.confirm('هل تريد إغلاق يوم العمل؟ إجمالي المقبوضات ' + paid.toLocaleString('en-US') + ' ل.س')) {
+      void saveDay({ ...day, closedAt: new Date() })
+    }
+  }
   return (
     <main className="app" dir="rtl" lang="ar">
       <header className="header">
@@ -103,12 +171,30 @@ function App() {
         <h1>إدارة الصالة</h1>
         <p className="subtitle">متابعة شاشات اللعب</p>
       </header>
+      <section className="business-day" aria-label="يوم العمل">
+        <div aria-live="polite">
+          <strong>{open ? 'يوم العمل مفتوح' : day ? 'آخر يوم عمل مغلق' : busy ? 'جارٍ التحميل…' : 'يوم العمل مغلق'}</strong>
+          {day && <>
+            <p>الافتتاح <bdi dir="ltr">{day.openedAt.toLocaleString('en-GB')}</bdi></p>
+            {day.closedAt && <p>الإغلاق <bdi dir="ltr">{day.closedAt.toLocaleString('en-GB')}</bdi></p>}
+            <p>الجلسات المكتملة {day.sessions.length - active.length} · المقبوضات {paid.toLocaleString('en-US')} ل.س</p>
+          </>}
+          {active.length > 0 && <p>أنهِ الجلسات النشطة قبل إغلاق يوم العمل ({active.length}).</p>}
+        </div>
+        <div className="day-actions">
+          <button disabled={busy || open} onClick={() => saveDay({ openedAt: new Date(), closedAt: null, sessions: [] })}>فتح يوم العمل</button>
+          <button disabled={busy || !open || active.length > 0} onClick={closeDay}>إغلاق يوم العمل</button>
+        </div>
+      </section>
+      {warning && <p role="alert" className="error">{warning}</p>}
       <section aria-labelledby="screens-title">
         <h2 id="screens-title">الشاشات</h2>
         {/* Screens 1–6 are PS4; screen 7 is PS5. */}
         <div className="screens-grid">
           {[1, 2, 3, 4, 5, 6, 7].map((number) => (
-            <ScreenCard key={number} screenNumber={number} consoleType={number === 7 ? 'PS5' : 'PS4'} />
+            <ScreenCard key={number} enabled={open && !busy} saveSession={saveSession}
+              session={active.find(item => item.screenNumber === number) ?? null}
+              screenNumber={number} consoleType={number === 7 ? 'PS5' : 'PS4'} />
           ))}
         </div>
       </section>

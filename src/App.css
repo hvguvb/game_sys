@@ -15,7 +15,7 @@ h3 { margin: 8px 0 0; font-size: 21px; }
 .card-note { border-top: 1px solid #edf0f5; margin: 20px 0 0; padding-top: 18px; font-size: 14px; }
 .session-form { display: grid; gap: 16px; margin-top: 24px; }
 .session-form label { display: grid; gap: 7px; color: #526078; font-size: 14px; }
-.session-form input, .session-form select { width: 100%; padding: 10px; border: 1px solid #d5ddeb; border-radius: 7px; font: inherit; }
+.session-form input { width: 100%; padding: 10px; border: 1px solid #d5ddeb; border-radius: 7px; font: inherit; }
 .session-form button { padding: 12px; border: 0; border-radius: 7px; background: #5269b1; color: white; font: inherit; font-weight: bold; cursor: pointer; }
 .error { color: #a52828; font-size: 13px; margin: 0; }
 .screens-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; }
@@ -28,3 +28,17 @@ h3 { margin: 8px 0 0; font-size: 21px; }
 .discount-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .confirmation button { background: #e8edf8; color: #263962; }
 .confirmation button:disabled { opacity: .5; cursor: default; }
+
+.controllers { margin: 0; padding: 0; border: 0; min-width: 0; }
+.controllers legend { padding: 0; margin-bottom: 7px; font-size: 14px; color: #526078; }
+.controllers div { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.controllers button { padding: 10px 4px; font-size: 14px; background: #f4f6fa; color: #344468; border: 1px solid #d5ddeb; }
+.controllers button:hover { border-color: #5269b1; }
+.controllers button[aria-pressed="true"] { background: #5269b1; color: white; border-color: #5269b1; }
+
+.business-day, .day-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.business-day { justify-content: space-between; padding: 20px; background: white; border: 1px solid #e0e6ef; border-radius: 14px; margin-bottom: 24px; }
+.business-day p { margin: 8px 0 0; color: #526078; font-size: 14px; }
+.day-actions button { padding: 12px; border: 0; border-radius: 7px; background: #19764e; color: white; font: inherit; cursor: pointer; }
+.day-actions button:last-child { background: #a52828; }
+.day-actions button:disabled, .session-form > button:disabled { background: #edf0f5; color: #657086; cursor: default; }
