@@ -1,3 +1,4 @@
+import './logo.css'
 import { Snacks } from './SnackPanel'
 import { total } from './snacks'
 import { balances, cleanName } from './debts'
@@ -218,7 +219,10 @@ function App() {
   return (
     <main className="app" dir="rtl" lang="ar">
       <header className="header">
-        <p className="eyebrow">GAME LOUNGE</p>
+        <div className="lounge-logo" dir="ltr" lang="en">
+          <span className="wordmark">J<span>U</span>E-GO</span>
+          <span className="logo-caption">PlayStation</span>
+        </div>
         <h1>إدارة الصالة</h1>
         <p className="subtitle">متابعة شاشات اللعب</p>
       </header>

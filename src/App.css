@@ -1,6 +1,5 @@
 .app { max-width: 1100px; margin: 0 auto; padding: 48px 24px; }
 .header { margin-bottom: 42px; }
-.eyebrow { color: #5269b1; font-size: 12px; font-weight: bold; letter-spacing: 2px; }
 h1 { font-size: 32px; margin: 8px 0; }
 .subtitle, .card-note { color: #66758b; }
 h2 { font-size: 20px; margin-bottom: 18px; }
@@ -56,3 +55,4 @@ h3 { margin: 8px 0 0; font-size: 21px; }
 .debts > strong { display: block; margin: 16px 0; }
 .debts button:disabled { opacity: .55; cursor: default; }
 .confirmation-card .discount-actions { margin-top: 14px; }
+

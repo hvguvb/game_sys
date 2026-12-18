@@ -1,0 +1,62 @@
+/* The local font contains the custom J, U, E, hyphen, G and O glyphs. */
+@font-face {
+  font-family: JueGo;
+  src: url('./assets/jue-go.otf') format('opentype');
+}
+.lounge-logo {
+  position: relative;
+  font-size: min(324px, calc(100vw - 48px));
+  width: 1em;
+  height: .426em;
+  background: transparent;
+  border-radius: .04em;
+  margin: 0 0 16px auto;
+  overflow: hidden;
+}
+.wordmark {
+  display: block;
+  position: relative;
+  top: -.032em;
+  white-space: nowrap;
+  font: 1em/.426 JueGo, sans-serif;
+  color: #192a50;
+  -webkit-text-stroke: .0046em #9ddaff;
+  text-shadow: 0 0 .01em #65c7ff, 0 0 .03em #a135ff, 0 0 .05em #a135ff;
+}
+.wordmark span {
+  color: #b438de;
+  -webkit-text-stroke: .006em #ffdaff;
+  text-shadow: 0 0 .01em #ff83ff, 0 0 .04em #ff35ff;
+}
+.logo-caption {
+  position: absolute;
+  top: 75%;
+  left: 67.5%;
+  font: bold .045em/1 Arial, sans-serif;
+  color: #362d58;
+  text-shadow: 0 0 2px #fff, 0 0 5px #ff9af4, 0 0 10px #ffb5f8;
+}
+.lounge-logo::before {
+  content: '';
+  position: absolute;
+  left: 4%;
+  top: 79%;
+  width: 62%;
+  height: 5%;
+  border-top: .013em solid #59dbf5;
+  border-radius: 60% 40% 0 0;
+  transform: rotate(-1.5deg);
+  filter: drop-shadow(0 0 .006em #00eaff);
+}
+.logo-caption::after {
+  content: '';
+  position: absolute;
+  left: 109%;
+  top: 42%;
+  width: .45em;
+  height: .16em;
+  border-radius: 1em;
+  background: #31b8db;
+  box-shadow: -.1em -.65em #31b8db, -.1em .65em #31b8db;
+}
+
