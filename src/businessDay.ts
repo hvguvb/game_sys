@@ -1,6 +1,6 @@
 import { total, type Product, type Sale } from './snacks'
 import type { Balance, DebtEntry } from './debts'
-import { bill, type Session } from './session'
+import { bill, type Rates, type Session } from './session'
 
 // A day owns its sessions even when play continues past midnight.
 export type BusinessDay = {
@@ -15,12 +15,43 @@ export type BusinessDay = {
   revision: number
 }
 
+export type Pricing = {
+  rates: Record<Session['consoleType'], Rates>
+  products: Product[]
+  revision: number
+}
+
 const database = new Promise<IDBDatabase>((resolve, reject) => {
-  const request = indexedDB.open('game-lounge', 1)
-  request.onupgradeneeded = () => request.result.createObjectStore('days')
-  request.onsuccess = () => resolve(request.result)
+  const request = indexedDB.open('game-lounge', 2)
+  request.onupgradeneeded = () => {
+    // Existing installations already have the days store.
+    if (!request.result.objectStoreNames.contains('days')) request.result.createObjectStore('days')
+    request.result.createObjectStore('settings')
+  }
+  request.onblocked = () => reject(new Error('blocked'))
+  request.onsuccess = () => {
+    request.result.onversionchange = () => request.result.close()
+    resolve(request.result)
+  }
   request.onerror = () => reject(request.error)
 })
+
+// Store prices separately so they can be managed even before opening the first day.
+export async function accessPricing(next?: Pricing) {
+  const db = await database
+  return new Promise<Pricing | undefined>((resolve, reject) => {
+    const tx = db.transaction('settings', next ? 'readwrite' : 'readonly')
+    const store = tx.objectStore('settings')
+    const request = store.get('pricing')
+    request.onsuccess = () => {
+      if (!next) return
+      if ((request.result?.revision ?? 0) + 1 !== next.revision) return tx.abort()
+      store.put(next, 'pricing')
+    }
+    tx.oncomplete = () => resolve(next ?? request.result)
+    tx.onabort = () => reject(tx.error)
+  })
+}
 
 // Read the latest day or save a change atomically. IndexedDB preserves Date objects.
 export async function accessDay(previous?: BusinessDay | null, next?: BusinessDay) {

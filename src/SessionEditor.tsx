@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { cleanName } from './debts'
 import type { Completed } from './history'
-import { bill, calculatePrice, hourlyPrice, playingMinutes, roundPrice } from './session'
+import { bill, calculatePrice, defaultRates, hourlyPrice, playingMinutes, roundPrice } from './session'
 
 // Use local clock time for the form. Keep milliseconds if the operator leaves a field alone.
 function localTime(date: Date) {
@@ -37,7 +37,7 @@ export function SessionEditor({ session, busy, error, cancel, submit }: Props) {
   const endTime = readTime(end, session.endTime)
   const elapsed = endTime.getTime() - startTime.getTime()
   const valid = Number.isFinite(elapsed) && elapsed > 0 && elapsed >= (session.pausedMs ?? 0)
-  const hourlyRate = controllers === session.controllers ? session.hourlyRate : hourlyPrice(session.consoleType, controllers)
+  const hourlyRate = controllers === session.controllers ? session.hourlyRate : hourlyPrice(session.rates ?? defaultRates[session.consoleType], controllers)
   const minutes = valid ? playingMinutes({ ...session, startTime }, endTime) : 0
   const price = roundPrice(calculatePrice(minutes, hourlyRate))
   const next = { ...session, startTime, endTime, hourlyRate, controllers,

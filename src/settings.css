@@ -1,0 +1,39 @@
+.header { position: relative; }
+.open-settings, .settings button {
+  border: none; border-radius: 8px; padding: 10px 14px; cursor: pointer;
+  background: #e8edf8; color: #263962; font: inherit;
+}
+.open-settings { position: absolute; top: 0; left: 0; }
+.open-settings span { font-size: 19px; vertical-align: middle; }
+.open-settings:hover, .settings button:hover { filter: brightness(.96); }
+.rate-preview { display: flex; justify-content: space-between; font-size: 14px; color: #526078; }
+.rate-preview strong { color: #263962; }
+.settings {
+  width: min(94%, 520px); max-height: 92vh; padding: 0 22px;
+  overflow-y: auto; border: 0; border-radius: 16px; color: #202b3d;
+}
+.settings::backdrop { background: rgba(20,30,45,.55); }
+.settings h2 { margin: 22px 0 8px; }
+.settings h2 + p { color: #526078; font-size: 14px; margin: 0; line-height: 1.65; }
+.settings fieldset { border: none; margin: 22px 0 0; padding: 0; min-width: 0; }
+.settings legend { font-weight: bold; margin-bottom: 12px; padding: 0; }
+.settings input {
+  width: 100%; min-width: 0; padding: 9px; font: inherit; border: 1px solid #c4cee0;
+  color: #202b3d; border-radius: 7px;
+}
+.settings input[type=number] { text-align: center; appearance: textfield; }
+.settings input::-webkit-inner-spin-button { appearance: none; }
+.rates-grid, .product-edit { display: grid; align-items: center; gap: 8px; font-size: 14px; }
+.rates-grid { grid-template-columns: auto repeat(3, minmax(0, 1fr)); text-align: center; }
+.rates-grid span { color: #526078; }
+.rates-row { display: contents; }
+.product-edit { grid-template-columns: 1.5fr 1fr auto; margin-bottom: 8px; }
+.settings .remove { background: #fcebea; color: #a52828; }
+.settings footer { position: sticky; bottom: 0; padding: 14px 0; border-top: 1px solid #e0e6ef; margin-top: 16px; background: white; }
+.settings .save { background: #5269b1; color: white; margin-left: 8px; }
+.settings .error { margin-bottom: 10px; }
+@media (max-width: 540px) {
+  .open-settings { position: static; display: block; margin: 0 auto 12px 0; }
+  .settings { padding: 0 12px; }
+  .settings input { padding: 9px 3px; }
+}

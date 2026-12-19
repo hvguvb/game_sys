@@ -1,14 +1,17 @@
 import './logo.css'
+import { Settings } from './Settings'
+import { samples } from './snacks'
 import { Snacks } from './SnackPanel'
 import { Statistics } from './Statistics'
 import { balances, cleanName } from './debts'
 import { DebtPanel } from './DebtPanel'
-import { accessDay, loadDays, receipts, type BusinessDay } from './businessDay'
+import { accessDay, accessPricing, loadDays, receipts, type BusinessDay, type Pricing } from './businessDay'
 import { useEffect, useState } from 'react'
-import { calculatePrice, hourlyPrice, playingMinutes, togglePause, roundPrice, type Session } from './session'
+import { calculatePrice, defaultRates, hourlyPrice, type Rates, playingMinutes, togglePause, roundPrice, type Session } from './session'
 import './App.css'
 
 type CardProps = {
+  rates: Rates
   screenNumber: number
   consoleType: Session['consoleType']
   session: Session | null
@@ -18,7 +21,7 @@ type CardProps = {
 }
 
 // The day owns the sessions. Each card manages its own form and timer.
-function ScreenCard({ screenNumber, consoleType, session, enabled, pausedAll, saveSession }: CardProps) {
+function ScreenCard({ rates, screenNumber, consoleType, session, enabled, pausedAll, saveSession }: CardProps) {
   const [controllers, setControllers] = useState<Session['controllers']>(2)
   const [startTime, setStartTime] = useState('')
   const [now, setNow] = useState(() => Date.now())
@@ -44,8 +47,8 @@ function ScreenCard({ screenNumber, consoleType, session, enabled, pausedAll, sa
       return
     }
     // Save the rate at the start so this session keeps the same rate.
-    const hourlyRate = hourlyPrice(consoleType, controllers)
-    void saveSession({ id: `${screenNumber}-${Date.now()}`, screenNumber, consoleType, controllers, startTime: start, hourlyRate, endTime: null, discount: 0, finalAmount: null })
+    const hourlyRate = hourlyPrice(rates, controllers)
+    void saveSession({ id: `${screenNumber}-${Date.now()}`, screenNumber, consoleType, controllers, startTime: start, rates, hourlyRate, endTime: null, discount: 0, finalAmount: null })
     setNow(Date.now())
     setError('')
   }
@@ -136,6 +139,7 @@ function ScreenCard({ screenNumber, consoleType, session, enabled, pausedAll, sa
               ))}
             </div>
           </fieldset>
+          <div className="rate-preview">سعر الساعة <strong>{hourlyPrice(rates, controllers).toLocaleString('en-US')} ل.س</strong></div>
           <label>وقت البداية (اتركه فارغاً للوقت الحالي)
             <input type="datetime-local" value={startTime} onChange={(event) => setStartTime(event.target.value)} />
           </label>
@@ -148,16 +152,22 @@ function ScreenCard({ screenNumber, consoleType, session, enabled, pausedAll, sa
 }
 
 function App() {
+  const [pricing, setPricing] = useState<Pricing>({ rates: defaultRates, products: samples, revision: 0 })
+  const [settings, setSettings] = useState<'rates' | 'products' | null>(null)
   const [day, setDay] = useState<BusinessDay | null>(null)
   const [busy, setBusy] = useState(true)
   const [history, setHistory] = useState<BusinessDay[] | null>(null)
   const [warning, setWarning] = useState('')
 
   useEffect(() => {
-    accessDay().then(saved => {
+    Promise.all([accessDay(), accessPricing()]).then(([saved, prices]) => {
+      // Before Settings existed, the latest business day held the product list.
+      setPricing(prices ?? { rates: defaultRates, products: saved?.products ?? samples, revision: 0 })
       setDay(saved)
       setBusy(false)
-    }).catch(() => setWarning('تعذر تحميل يوم العمل. تحقق من التخزين المحلي وأعد تحميل الصفحة.'))
+    }).catch(error => setWarning(error?.message === 'blocked'
+      ? 'أغلق نوافذ التطبيق الأخرى ثم أعد تحميل الصفحة لتحديث قاعدة البيانات.'
+      : 'تعذر تحميل البيانات. تحقق من التخزين المحلي وأعد تحميل الصفحة.'))
   }, [])
 
   const open = !!day && !day.closedAt
@@ -232,6 +242,9 @@ function App() {
   return (
     <main className="app" dir="rtl" lang="ar">
       <header className="header">
+        <button className="open-settings" disabled={busy} onClick={() => setSettings('rates')}>
+          <span aria-hidden="true">⚙</span> الإعدادات
+        </button>
         <div className="lounge-logo" dir="ltr" lang="en">
           <span className="wordmark">J<span>U</span>E-GO</span>
           <span className="logo-caption">PlayStation</span>
@@ -242,6 +255,8 @@ function App() {
           <button aria-current={history ? 'page' : undefined} disabled={busy} onClick={openStatistics}>الإحصائيات</button>
         </nav>
       </header>
+      {settings && <Settings pricing={pricing} focusProducts={settings === 'products'}
+        close={() => setSettings(null)} saved={next => { setPricing(next); setSettings(null) }} />}
       {warning && <p role="alert" className="error">{warning}</p>}
       {history ? <Statistics days={history} busy={busy} setBusy={setBusy} saved={showDays} /> : <>
       <section className="business-day" aria-label="يوم العمل">
@@ -260,14 +275,15 @@ function App() {
             ? saveDay({ ...day, entries: [...(day.entries ?? []), { ...entry, postedRevision: day.revision + 1 }] })
             : Promise.resolve(false)} />
         <div className="day-actions">
-          <button disabled={busy || open} onClick={() => saveDay({ openedAt: new Date(), closedAt: null, sessions: [], openingBalances: accounts, products: day?.products })}>فتح يوم العمل</button>
+          <button disabled={busy || open} onClick={() => saveDay({ openedAt: new Date(), closedAt: null, sessions: [], openingBalances: accounts })}>فتح يوم العمل</button>
           {open && <button className="pause-all" disabled={busy} onClick={toggleAll}>
             {pausedAll ? 'استئناف الكل' : 'إيقاف الكل مؤقتاً'}
           </button>}
           <button disabled={busy || !open || active.length > 0} onClick={closeDay}>إغلاق يوم العمل</button>
         </div>
       </section>
-      {day && <Snacks key={day.openedAt.getTime()} day={day} busy={busy} save={saveDay} />}
+      {day && <Snacks key={day.openedAt.getTime()} day={day} busy={busy} save={saveDay}
+        products={pricing.products} manage={() => setSettings('products')} />}
       <section aria-labelledby="screens-title">
         <h2 id="screens-title">الشاشات</h2>
         {/* Screens 1–6 are PS4; screen 7 is PS5. */}
@@ -275,7 +291,7 @@ function App() {
           {[1, 2, 3, 4, 5, 6, 7].map((number) => (
             <ScreenCard key={number} pausedAll={pausedAll} enabled={open && !busy} saveSession={saveSession}
               session={active.find(item => item.screenNumber === number) ?? null}
-              screenNumber={number} consoleType={number === 7 ? 'PS5' : 'PS4'} />
+              rates={pricing.rates[number === 7 ? 'PS5' : 'PS4']} screenNumber={number} consoleType={number === 7 ? 'PS5' : 'PS4'} />
           ))}
         </div>
       </section>
