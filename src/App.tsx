@@ -1,11 +1,11 @@
 import './logo.css'
 import { Snacks } from './SnackPanel'
-import { total } from './snacks'
+import { Statistics } from './Statistics'
 import { balances, cleanName } from './debts'
 import { DebtPanel } from './DebtPanel'
-import { accessDay, type BusinessDay } from './businessDay'
+import { accessDay, loadDays, receipts, type BusinessDay } from './businessDay'
 import { useEffect, useState } from 'react'
-import { calculatePrice, playingMinutes, togglePause, roundPrice, type Session } from './session'
+import { calculatePrice, hourlyPrice, playingMinutes, togglePause, roundPrice, type Session } from './session'
 import './App.css'
 
 type CardProps = {
@@ -44,8 +44,7 @@ function ScreenCard({ screenNumber, consoleType, session, enabled, pausedAll, sa
       return
     }
     // Save the rate at the start so this session keeps the same rate.
-    const baseRate = consoleType === 'PS4' ? 14000 : 17000
-    const hourlyRate = baseRate + (controllers <= 2 ? 0 : controllers === 3 ? 2500 : 5000)
+    const hourlyRate = hourlyPrice(consoleType, controllers)
     void saveSession({ id: `${screenNumber}-${Date.now()}`, screenNumber, consoleType, controllers, startTime: start, hourlyRate, endTime: null, discount: 0, finalAmount: null })
     setNow(Date.now())
     setError('')
@@ -151,6 +150,7 @@ function ScreenCard({ screenNumber, consoleType, session, enabled, pausedAll, sa
 function App() {
   const [day, setDay] = useState<BusinessDay | null>(null)
   const [busy, setBusy] = useState(true)
+  const [history, setHistory] = useState<BusinessDay[] | null>(null)
   const [warning, setWarning] = useState('')
 
   useEffect(() => {
@@ -164,11 +164,24 @@ function App() {
   const pausedAll = open && !!day?.pausedAll
   const active = day?.sessions.filter(session => !session.endTime) ?? []
   const accounts = balances(day?.openingBalances, day?.entries)
-  // Credit sales become cash only on the day the customer pays.
-  const cash = day?.sessions.reduce((sum, s) => sum + (s.debtor ? 0 : s.finalAmount ?? 0), 0) ?? 0
-  const repayments = day?.entries?.reduce((sum, e) => sum + (e.kind === 'repayment' ? e.amount : 0), 0) ?? 0
-  const snackCash = day?.sales?.reduce((sum, sale) => sum + (sale.customer ? 0 : total(sale.lines)), 0) ?? 0
-  const paid = cash + repayments + snackCash
+  const paid = day ? receipts(day) : 0
+
+  function showDays(days: BusinessDay[]) {
+    setDay(days[days.length - 1] ?? null)
+    setHistory(days)
+  }
+
+  async function openStatistics() {
+    setBusy(true)
+    setWarning('')
+    try {
+      showDays(await loadDays())
+    } catch {
+      setWarning('تعذّر تحميل سجل الجلسات.')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   // Wait for storage before showing a new day, session or payment.
   async function saveDay(change: Omit<BusinessDay, 'revision'>) {
@@ -192,7 +205,7 @@ function App() {
     // Save the finished session and its combined debt in one transaction.
     const entries = [...(day.entries ?? [])]
     if (session.debtor && session.endTime) {
-      entries.push({ kind: 'charge', name: session.debtor, at: session.endTime,
+      entries.push({ kind: 'charge', sessionId: session.id, name: session.debtor, at: session.endTime,
         amount: (session.finalAmount ?? 0) + (session.extraDebt ?? 0) })
     }
     return saveDay({ ...day, sessions: [...others, session], entries })
@@ -223,9 +236,14 @@ function App() {
           <span className="wordmark">J<span>U</span>E-GO</span>
           <span className="logo-caption">PlayStation</span>
         </div>
-        <h1>إدارة الصالة</h1>
-        <p className="subtitle">متابعة شاشات اللعب</p>
+        <h1>{history ? 'الإحصائيات' : 'إدارة الصالة'}</h1>
+        <nav aria-label="الصفحات">
+          <button aria-current={!history ? 'page' : undefined} disabled={busy} onClick={() => setHistory(null)}>إدارة الصالة</button>
+          <button aria-current={history ? 'page' : undefined} disabled={busy} onClick={openStatistics}>الإحصائيات</button>
+        </nav>
       </header>
+      {warning && <p role="alert" className="error">{warning}</p>}
+      {history ? <Statistics days={history} busy={busy} setBusy={setBusy} saved={showDays} /> : <>
       <section className="business-day" aria-label="يوم العمل">
         <div aria-live="polite">
           <strong>{open ? 'يوم العمل مفتوح' : day ? 'آخر يوم عمل مغلق' : busy ? 'جارٍ التحميل…' : 'يوم العمل مغلق'}</strong>
@@ -239,7 +257,7 @@ function App() {
         </div>
         <DebtPanel accounts={accounts} enabled={open && !busy}
           record={entry => day && open && !busy
-            ? saveDay({ ...day, entries: [...(day.entries ?? []), entry] })
+            ? saveDay({ ...day, entries: [...(day.entries ?? []), { ...entry, postedRevision: day.revision + 1 }] })
             : Promise.resolve(false)} />
         <div className="day-actions">
           <button disabled={busy || open} onClick={() => saveDay({ openedAt: new Date(), closedAt: null, sessions: [], openingBalances: accounts, products: day?.products })}>فتح يوم العمل</button>
@@ -249,7 +267,6 @@ function App() {
           <button disabled={busy || !open || active.length > 0} onClick={closeDay}>إغلاق يوم العمل</button>
         </div>
       </section>
-      {warning && <p role="alert" className="error">{warning}</p>}
       {day && <Snacks key={day.openedAt.getTime()} day={day} busy={busy} save={saveDay} />}
       <section aria-labelledby="screens-title">
         <h2 id="screens-title">الشاشات</h2>
@@ -262,6 +279,7 @@ function App() {
           ))}
         </div>
       </section>
+      </>}
     </main>
   )
 }

@@ -15,6 +15,17 @@ export type Session = {
   finalAmount: number | null;
 };
 
+// A controller correction uses the same price tiers as a new session.
+export function hourlyPrice(consoleType: Session['consoleType'], controllers: Session['controllers']) {
+  const base = consoleType === 'PS4' ? 14000 : 17000;
+  return base + (controllers <= 2 ? 0 : controllers === 3 ? 2500 : 5000);
+}
+
+// Extra charges entered at checkout belong to the same bill.
+export function bill(session: Session) {
+  return (session.finalAmount ?? 0) + (session.extraDebt ?? 0);
+}
+
 // Convert the difference between two timestamps from milliseconds to minutes.
 export function getDurationMinutes(startTime: Date, endTime: Date): number {
   const durationMilliseconds = endTime.getTime() - startTime.getTime();
