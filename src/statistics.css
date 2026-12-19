@@ -41,7 +41,7 @@
 .history-editor form { gap: 14px; margin-top: 18px; }
 .edit-total { background: #f4f6fa; }
 @media (min-width: 720px) {
-  .filters { grid-template-columns: repeat(3, 1fr) auto; }
+  .filters { grid-template-columns: repeat(2, 1fr) auto; }
   .history-summary { grid-template-columns: repeat(4, 1fr); }
 }
 @media (max-width: 440px) {

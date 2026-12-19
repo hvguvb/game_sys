@@ -1,20 +1,16 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { receipts, saveHistory, type BusinessDay } from './businessDay'
 import { balances } from './debts'
-import { completed, correctSession, type Completed, type Row } from './history'
+import { correctSession, type Completed, type Row } from './history'
 import { bill, playingMinutes } from './session'
 import { SessionEditor } from './SessionEditor'
 import './statistics.css'
 
-const money = (amount: number) => amount.toLocaleString('en-US') + ' ل.س'
-const dateKey = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-const clock = (date: Date) => date.toLocaleTimeString('en-GB')
+import { dateKey, dateRange, duration, money, reportFor, type Period } from './reports'
+import { ReportOverview } from './ReportOverview'
 
-function duration(minutes: number) {
-  const seconds = Math.floor(minutes * 60 + 1e-7)
-  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
-    .map(value => String(value).padStart(2, '0')).join(':')
-}
+const periods = { day: 'يومي', week: 'أسبوعي', month: 'شهري', custom: 'فترة مخصصة', all: 'كل الأيام' }
+const clock = (date: Date) => date.toLocaleTimeString('en-GB')
 
 // Show actual cash and outstanding balance changes, including later repayments.
 function impact(before: BusinessDay[], after: BusinessDay[]) {
@@ -44,26 +40,21 @@ type Props = {
 }
 
 export function Statistics({ days, busy, setBusy, saved }: Props) {
-  const [date, setDate] = useState('')
+  const [period, setPeriod] = useState<Period>('day')
+  const [date, setDate] = useState(() => dateKey(days[days.length - 1]?.openedAt ?? new Date()))
+  const [end, setEnd] = useState(date)
   const [screen, setScreen] = useState('')
   const [method, setMethod] = useState('')
   const [editing, setEditing] = useState<Row | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  // Sessions after midnight still belong to the opening date of their business day.
-  const rows: Row[] = []
-  let collected = 0
-  days.forEach((day, dayIndex) => {
-    if (date && dateKey(day.openedAt) !== date) return
-    collected += receipts(day)
-    for (const session of day.sessions) {
-      if (!completed(session) || (screen && session.screenNumber !== Number(screen))) continue
-      if (method && method !== (session.debtor ? 'debt' : 'cash')) continue
-      rows.push({ dayIndex, session })
-    }
-  })
-  rows.sort((a, b) => b.session.endTime.getTime() - a.session.endTime.getTime())
+  const range = useMemo(() => dateRange(period, date, end), [period, date, end])
+  const report = useMemo(() => reportFor(days, range), [days, range])
+  // Screen and payment filters apply only to the session history below the charts.
+  const rows = report.rows.filter(({ session }) =>
+    (!screen || session.screenNumber === Number(screen)) &&
+    (!method || method === (session.debtor ? 'debt' : 'cash')))
   const minutes = rows.reduce((sum, { session }) => sum + playingMinutes(session, session.endTime), 0)
   const discounts = rows.reduce((sum, { session }) => sum + session.discount, 0)
   const play = rows.reduce((sum, { session }) => sum + session.finalAmount, 0)
@@ -91,13 +82,36 @@ export function Statistics({ days, busy, setBusy, saved }: Props) {
     }
   }
 
-  return <section className="history" aria-labelledby="history-title">
+  return <section className="history" aria-label="تقارير الصالة">
+    <div className="report-period">
+      <div className="period-tabs" role="group" aria-label="فترة التقرير">
+        {(Object.keys(periods) as Period[]).map(key =>
+          <button key={key} aria-pressed={period === key} onClick={() => {
+            if (key === 'custom' && end < date) setEnd(date)
+            setPeriod(key)
+          }}>{periods[key]}</button>)}
+      </div>
+      {period === 'month' ? <label>الشهر
+        <input type="month" value={date.slice(0, 7)} onChange={e => setDate(e.target.value ? e.target.value + '-01' : '')} />
+      </label> : period !== 'all' && <label>
+        {period === 'custom' ? 'من' : period === 'week' ? 'تاريخ ضمن الأسبوع' : 'تاريخ فتح يوم العمل'}
+        <input type="date" value={date} onChange={e => setDate(e.target.value)} />
+      </label>}
+      {period === 'custom' && <label>إلى<input type="date" min={date} value={end} onChange={e => setEnd(e.target.value)} /></label>}
+    </div>
+    {!range ? <p role="alert" className="error">اختر فترة صحيحة تنتهي في تاريخ البداية أو بعده.</p> : <>
+      <p className="period-note">حسب تاريخ فتح يوم العمل
+        {period === 'week' && ' (السبت إلى الجمعة)'}
+        {range.from && <> · <bdi>{range.from}</bdi></>}
+        {range.to !== range.from && <> حتى <bdi>{range.to}</bdi></>}
+      </p>
+      <ReportOverview report={report} />
+    </>}
     <div className="history-heading">
       <h2 id="history-title">سجل الجلسات المكتملة</h2>
-      <span>المقبوضات من جميع المصادر {date ? 'لهذا التاريخ' : 'لكل الأيام'} · <b>{money(collected)}</b></span>
+      <span>الفلاتر التالية تخص سجل الجلسات فقط</span>
     </div>
     <div className="filters">
-      <label>تاريخ فتح يوم العمل<input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
       <label>الشاشة<select value={screen} onChange={e => setScreen(e.target.value)}>
         <option value="">كل الشاشات</option>
         {[1, 2, 3, 4, 5, 6, 7].map(n => <option value={n} key={n}>{n} · {n === 7 ? 'PS5' : 'PS4'}</option>)}
@@ -105,7 +119,7 @@ export function Statistics({ days, busy, setBusy, saved }: Props) {
       <label>طريقة الدفع<select value={method} onChange={e => setMethod(e.target.value)}>
         <option value="">الكل</option><option value="cash">نقداً</option><option value="debt">دين</option>
       </select></label>
-      <button onClick={() => { setScreen(''); setDate(''); setMethod('') }}>مسح الفلاتر</button>
+      <button onClick={() => { setScreen(''); setMethod('') }}>مسح الفلاتر</button>
     </div>
     <div className="history-summary">
       <div>عدد الجلسات<strong>{rows.length}</strong></div>
