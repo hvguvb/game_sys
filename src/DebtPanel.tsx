@@ -1,3 +1,5 @@
+import bag from './assets/valley/bag.png'
+import { ChevronLeft } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { cleanName, type Balance, type DebtEntry } from './debts'
 
@@ -28,8 +30,10 @@ export function DebtPanel({ accounts, enabled, record }: Props) {
 
   return (
     <>
-      <button className="debts-button" onClick={() => dialog.current?.showModal()}>
-        ديون الزبائن · {total.toLocaleString('en-US')} ل.س
+      <button className="debts-button metric" onClick={() => dialog.current?.showModal()}>
+        <img src={bag} alt="" />
+        <span>ديون الزبائن<strong>{total.toLocaleString('en-US')} <small>ل.س</small></strong></span>
+        <ChevronLeft className="chevron" />
       </button>
       <datalist id="customers">
         {accounts.map(account => <option key={account.name} value={account.name} />)}

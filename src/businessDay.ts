@@ -1,6 +1,6 @@
-import { total, type Product, type Sale } from './snacks'
+import { samples, total, type Product, type Sale } from './snacks'
 import type { Balance, DebtEntry } from './debts'
-import { bill, type Rates, type Session } from './session'
+import { bill, defaultRates, type Rates, type Session } from './session'
 
 // A day owns its sessions even when play continues past midnight.
 export type BusinessDay = {
@@ -19,6 +19,13 @@ export type Pricing = {
   rates: Record<Session['consoleType'], Rates>
   products: Product[]
   revision: number
+}
+
+export type Snapshot = { days: BusinessDay[]; pricing: Pricing }
+
+// Older installations kept the menu on the last day, before price settings existed.
+export function initialPricing(day?: BusinessDay | null): Pricing {
+  return { rates: defaultRates, products: day?.products ?? samples, revision: 0 }
 }
 
 const database = new Promise<IDBDatabase>((resolve, reject) => {
@@ -119,5 +126,56 @@ export async function saveHistory(days: BusinessDay[], original: BusinessDay[]) 
     }
     transaction.oncomplete = () => resolve(updated)
     transaction.onabort = () => reject(transaction.error)
+  })
+}
+
+// Both stores must describe the same moment, even if another tab is open.
+export async function readSnapshot() {
+  const db = await database
+  return new Promise<Snapshot>((resolve, reject) => {
+    const tx = db.transaction(['days', 'settings'])
+    const days = tx.objectStore('days').getAll()
+    const prices = tx.objectStore('settings').get('pricing')
+    tx.oncomplete = () => resolve({
+      days: days.result,
+      pricing: prices.result ?? initialPricing(days.result[days.result.length - 1]),
+    })
+    tx.onabort = () => reject(tx.error)
+  })
+}
+
+// Check for newer local writes before replacing anything. A failed write rolls
+// back both stores, including the clear. Fresh revisions invalidate stale tabs.
+export async function restoreSnapshot(snapshot: Snapshot, dayRevision: number, priceRevision: number) {
+  const db = await database
+  return new Promise<Snapshot>((resolve, reject) => {
+    const tx = db.transaction(['days', 'settings'], 'readwrite')
+    const days = tx.objectStore('days')
+    const settings = tx.objectStore('settings')
+    let conflict = false
+    const latest = days.openKeyCursor(null, 'prev')
+    const prices = settings.get('pricing')
+    const restored = {
+      days: [...snapshot.days],
+      pricing: { ...snapshot.pricing, revision: Math.max(snapshot.pricing.revision, priceRevision) + 1 },
+    }
+    const last = restored.days.length - 1
+    if (last >= 0) {
+      const current = restored.days[last]
+      restored.days[last] = { ...current, revision: Math.max(current.revision, dayRevision) + 1 }
+    }
+    // Requests in this transaction run in order, so the latest day is known here.
+    prices.onsuccess = () => {
+      if ((latest.result?.key ?? 0) !== dayRevision || (prices.result?.revision ?? 0) !== priceRevision) {
+        conflict = true
+        tx.abort()
+        return
+      }
+      days.clear()
+      for (const day of restored.days) days.add(day, day.revision)
+      settings.put(restored.pricing, 'pricing')
+    }
+    tx.oncomplete = () => resolve(restored)
+    tx.onabort = () => reject(conflict ? new Error('conflict') : tx.error)
   })
 }

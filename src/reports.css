@@ -5,33 +5,33 @@
   gap: 12px;
 }
 .report-period { justify-content: space-between; }
-.period-tabs { gap: 4px; background: #e8edf8; border-radius: 10px; padding: 4px; }
+.period-tabs { gap: 4px; background: var(--sage); border-radius: 10px; padding: 4px; }
 .period-tabs button { font-size: 14px; padding: 9px 13px; }
-.period-tabs button[aria-pressed=true] { background: #384f94; color: white; }
+.period-tabs button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
 .report-period label { display: flex; align-items: center; gap: 8px; }
 .report-period input, .chart-heading select { width: auto; }
-.period-note { color: #526078; font-size: 13px; margin: 14px 0; }
+.period-note { color: var(--muted); font-size: 13px; margin: 14px 0; }
 .report-totals, .report-charts { display: grid; gap: 14px; font-size: 14px; }
-.report-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; border-radius: 14px 14px 0 0; overflow: hidden; background: #dce3f0; border: 1px solid #dce3f0; }
-.report-totals > div { background: white; padding: 20px; overflow-wrap: anywhere; }
+.report-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; border-radius: 14px 14px 0 0; overflow: hidden; background: var(--line); border: 1px solid var(--line); }
+.report-totals > div { background: var(--surface); padding: 20px; overflow-wrap: anywhere; }
 .report-totals strong { display: block; margin: 8px 0; font-size: 23px; font-variant-numeric: tabular-nums; }
-.report-totals > div:nth-child(2) strong { color: #167351; }
-.report-totals > div:last-child strong { color: #955409; }
+.report-totals > div:nth-child(2) strong { color: var(--accent); }
+.report-totals > div:last-child strong { color: var(--warning); }
 .report-totals small { font-size: 13px; }
-.sales-split { padding: 14px 20px; color: #455778; font-size: 14px; background: #e8edf8; border-radius: 0 0 14px 14px; gap: 12px 30px; }
-.sales-split b { margin-right: 6px; color: #202b3d; }
+.sales-split { padding: 14px 20px; color: var(--muted); font-size: 14px; background: var(--sage); border-radius: 0 0 14px 14px; gap: 12px 30px; }
+.sales-split b { margin-right: 6px; color: var(--text); }
 .report-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 16px 0 30px; }
-.report-charts section { border-radius: 14px; padding: 18px; background: white; border: 1px solid #dce3f0; }
+.report-charts section { border-radius: 14px; padding: 18px; background: var(--surface); border: 1px solid var(--line); }
 .chart-heading { justify-content: space-between; min-height: 36px; }
 .chart-heading h3 { margin: 0; font-size: 17px; }
 .chart-heading select { height: 36px; }
-.report-charts p { color: #526078; margin: 8px 0 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.report-charts p { color: var(--muted); margin: 8px 0 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .chart-row { display: grid; align-items: center; grid-template-columns: 60px 1fr 64px minmax(85px,auto); gap: 10px; padding: 8px 0; font-size: 13px; font-variant-numeric: tabular-nums; }
 .chart-row b, .chart-row bdi { text-align: left; }
-.bar-track { background: #edf1fa; height: 9px; border-radius: 6px; }
-.bar-track div { height: 100%; background: #5269b1; border-radius: inherit; }
+.bar-track { background: var(--soft); height: 9px; border-radius: 6px; }
+.bar-track div { height: 100%; background: var(--accent); border-radius: inherit; }
 .products-chart { max-height: 260px; overflow-y: auto; }
-.products-chart .bar-track div { background: #168579; }
+.products-chart .bar-track div { background: var(--ps5); }
 .products-chart .chart-row { grid-template-columns: minmax(70px,1fr) 1.5fr 70px minmax(85px,auto); overflow-wrap: anywhere; }
 @media (max-width: 900px) {
   .report-charts { grid-template-columns: minmax(0,1fr); }

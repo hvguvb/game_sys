@@ -1,11 +1,13 @@
-import { useState } from 'react'
+import { Plus, X } from 'lucide-react'
+import stand from './assets/valley/snacks.png'
+import { useRef, useState } from 'react'
 import type { BusinessDay } from './businessDay'
 import { cleanName } from './debts'
 import { changeSale, isSettled, total, type Product, type Sale } from './snacks'
 import './snacks.css'
 
 type Props = {
-  day: BusinessDay
+  day: BusinessDay | null
   products: Product[]
   manage: () => void
   busy: boolean
@@ -15,7 +17,9 @@ type Props = {
 const money = (value: number) => value.toLocaleString('en-US') + ' ل.س'
 
 export function Snacks({ day, busy, save, products, manage }: Props) {
-  const { sales = [], entries = [] } = day
+  const dialog = useRef<HTMLDialogElement>(null)
+  const { sales = [], entries = [] } = day ?? {}
+  const open = day && !day.closedAt
   const [editing, setEditing] = useState<Sale | null>(null)
   const [quantities, setQuantities] = useState<Record<number, number>>({})
   const [credit, setCredit] = useState(false)
@@ -26,7 +30,7 @@ export function Snacks({ day, busy, save, products, manage }: Props) {
     .filter(item => item.quantity > 0)
   const amount = total(lines)
   const customer = editing ? editing.customer : credit ? cleanName(name) : undefined
-  const disabled = busy || !!day.closedAt
+  const disabled = busy || !open
 
   // Editing reuses the saved items and payment method.
   function selectSale(sale: Sale | null) {
@@ -38,7 +42,7 @@ export function Snacks({ day, busy, save, products, manage }: Props) {
   }
 
   async function record(sale: Sale, previous?: Sale) {
-    if (disabled) return
+    if (disabled || !day) return
     const difference = total(sale.lines) - total(previous?.lines ?? [])
     const paid = !sale.customer || isSettled(sale, entries)
     if (previous && (!sale.lines.length || (paid && difference))) {
@@ -52,11 +56,25 @@ export function Snacks({ day, busy, save, products, manage }: Props) {
     }
   }
 
-  return <details className="snacks">
-    <summary>السناكات والمشروبات · مبيعات اليوم {money(sales.reduce((sum, s) => sum + total(s.lines), 0))}</summary>
-    {!day.closedAt && <>
+  const revenue = sales.reduce((sum, s) => sum + total(s.lines), 0)
+
+  return <>
+    <button className="snack-launch" onClick={() => dialog.current?.showModal()}>
+      <img src={stand} alt="" />
+      <strong>السناكات والمشروبات</strong>
+      <span>{day?.closedAt ? 'مبيعات آخر يوم' : 'مبيعات اليوم'} · {money(revenue)}</span>
+      <span className="snack-action">{open ? <><Plus /> تسجيل بيع</> : 'عرض القائمة'}</span>
+    </button>
+    <dialog ref={dialog} className="snacks" aria-labelledby="snacks-title">
+      <div className="snack-title">
+        <h2 id="snacks-title">السناكات والمشروبات</h2>
+        <button aria-label="إغلاق السناكات" onClick={() => dialog.current?.close()}><X /></button>
+      </div>
+      <div className="snack-title">
+        <strong>المبيعات · {money(revenue)}</strong>
       <button type="button" disabled={busy || !!editing} onClick={manage}>إدارة المنتجات</button>
-      <form onSubmit={e => {
+      </div>
+    {open ? <form onSubmit={e => {
         e.preventDefault()
         if (!amount || (credit && !customer)) return
         const sale = editing ?? { id: Date.now(), at: new Date(), customer }
@@ -79,8 +97,12 @@ export function Snacks({ day, busy, save, products, manage }: Props) {
           <button className="primary" disabled={disabled || !amount || (credit && !customer)}>{editing ? 'حفظ التعديل' : 'تأكيد البيع'}</button>
           {editing && <button type="button" onClick={() => selectSale(null)}>إلغاء التعديل</button>}
         </div>
-      </form>
-    </>}
+      </form> : <>
+        <p>افتح يوم العمل لتسجيل المبيعات.</p>
+        <div className="snack-grid">
+          {products.map(item => <div key={item.id}>{item.name}<small>{money(item.price)}</small></div>)}
+        </div>
+      </>}
     <span role="status">{notice}</span>
     <h3>سجل مبيعات السناكات</h3>
     {!sales.length && <p>لا توجد مبيعات لهذا اليوم</p>}
@@ -89,10 +111,11 @@ export function Snacks({ day, busy, save, products, manage }: Props) {
       <span>{sale.lines.map(i => i.name + ' × ' + i.quantity).join('، ')}</span>
       <strong>{money(total(sale.lines))}</strong>
       <span>{sale.customer ? sale.customer + (isSettled(sale, entries) ? ' · مسدد' : ' · دين') : 'نقداً'}</span>
-      {!day.closedAt && <>
+      {open && <>
         <button disabled={busy || !!editing} onClick={() => selectSale(sale)}>تعديل الكمية</button>
         <button disabled={busy || !!editing} onClick={() => record({ ...sale, lines: [] }, sale)}>إلغاء البيع</button>
       </>}
     </div>)}
-  </details>
+    </dialog>
+  </>
 }

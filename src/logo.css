@@ -5,12 +5,12 @@
 }
 .lounge-logo {
   position: relative;
-  font-size: min(324px, calc(100vw - 48px));
+  font-size: clamp(150px, 13vw, 194px);
   width: 1em;
   height: .426em;
   background: transparent;
   border-radius: .04em;
-  margin: 0 0 16px auto;
+  margin: 0;
   overflow: hidden;
 }
 .wordmark {
@@ -19,22 +19,16 @@
   top: -.032em;
   white-space: nowrap;
   font: 1em/.426 JueGo, sans-serif;
-  color: #192a50;
-  -webkit-text-stroke: .0046em #9ddaff;
-  text-shadow: 0 0 .01em #65c7ff, 0 0 .03em #a135ff, 0 0 .05em #a135ff;
+  color: var(--forest);
+  text-shadow: 2px 2px var(--shadow);
 }
-.wordmark span {
-  color: #b438de;
-  -webkit-text-stroke: .006em #ffdaff;
-  text-shadow: 0 0 .01em #ff83ff, 0 0 .04em #ff35ff;
-}
+.wordmark span { color: var(--highlight); }
 .logo-caption {
   position: absolute;
   top: 75%;
   left: 67.5%;
   font: bold .045em/1 Arial, sans-serif;
-  color: #362d58;
-  text-shadow: 0 0 2px #fff, 0 0 5px #ff9af4, 0 0 10px #ffb5f8;
+  color: var(--forest);
 }
 .lounge-logo::before {
   content: '';
@@ -43,10 +37,7 @@
   top: 79%;
   width: 62%;
   height: 5%;
-  border-top: .013em solid #59dbf5;
-  border-radius: 60% 40% 0 0;
-  transform: rotate(-1.5deg);
-  filter: drop-shadow(0 0 .006em #00eaff);
+  border-top: .013em solid var(--highlight);
 }
 .logo-caption::after {
   content: '';
@@ -55,8 +46,7 @@
   top: 42%;
   width: .45em;
   height: .16em;
-  border-radius: 1em;
-  background: #31b8db;
-  box-shadow: -.1em -.65em #31b8db, -.1em .65em #31b8db;
+  background: var(--highlight);
+  box-shadow: -.1em -.65em var(--highlight), -.1em .65em var(--highlight);
 }
 

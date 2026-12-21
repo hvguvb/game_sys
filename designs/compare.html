@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JUE-GO | مقارنة التصاميم</title>
+<style>
+@font-face{font-family:Inter;src:url(../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2);font-weight:100 900}
+@font-face{font-family:Plex;src:url(../node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-400-normal.woff2)}
+@font-face{font-family:Plex;src:url(../node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-600-normal.woff2);font-weight:500 650}
+@font-face{font-family:Plex;src:url(../node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-700-normal.woff2);font-weight:700 900}
+@font-face{font-family:JueGo;src:url(../src/assets/jue-go.otf)}
+*{box-sizing:border-box}
+body{--paper:#f6f5ee;--panel:#fffef9;--line:#dedfd5;--ink:#172e26;--muted:#607068;--green:#146343;--pale:#e5f1e7;--amber:#914907;--sand:#ffefcf;--red:#a1382d;--rose:#fcece6;margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 Inter,Plex,Arial,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}h1{font-size:26px}h2{font-size:20px}
+button{color:inherit;background:transparent;border:0;cursor:pointer;font:inherit;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 13px;border-radius:8px}
+button:focus-visible{outline:3px solid #ca9027;outline-offset:2px}
+button:hover{box-shadow:inset 0 0 0 2px currentColor}
+svg{width:18px;height:18px;vertical-align:middle;flex-shrink:0}
+bdi{direction:ltr}
+small,.sub{color:var(--muted);font-size:13px;font-weight:500}
+.row,nav,header,.heading,.key,.stats,.btns,.state,.logoLine{display:flex;align-items:center;gap:12px}
+.grow{flex:1}
+.wrap{width:min(94%,1500px);margin:auto}
+nav{height:48px;justify-content:center;gap:4px;background:#232825;color:#c6cdc8;font-size:13px;padding:0 3vw}
+nav button{padding:5px 13px;font-weight:600}
+nav button[aria-pressed=true]{color:#1b3529;background:#f5f5ec}
+nav span{margin-inline-end:15px}
+nav .reset{margin-inline-start:15px}
+nav bdi{font-size:11px;opacity:.8}
+header{height:76px;gap:28px}
+.logo{display:inline-block;width:1em;font:125px/.43 JueGo;color:var(--green);position:relative;direction:ltr;text-align:left;top:-2px}
+.logo:after{content:'PlayStation';position:absolute;bottom:2px;right:5%;font:bold 7px/1 Arial}
+.logo:before{content:'';position:absolute;bottom:4px;left:5%;width:57%;background:currentColor;height:2px}
+.clock{font-size:19px;letter-spacing:-.4px}
+.open{font-weight:600;gap:8px}
+.open:before,.key i,.state:before{content:'';height:8px;width:8px;display:inline-block;border-radius:50%;background:#279462}
+.open small{border-inline-start:1px solid var(--line);padding-inline-start:12px;margin-inline-start:5px}
+.outline,.pause,.plus{border:1px solid var(--line);background:var(--panel)}
+.primary{background:var(--green);color:white}
+.stop{color:var(--red);background:var(--rose)}
+.heading{justify-content:space-between;margin:16px 0}
+.key{color:var(--muted);font-size:14px;gap:18px;font-weight:500}
+.key span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.key .available,.free .state:before{background:#a2afa6}
+.key .wait,.paused .state:before{background:#df9633}
+.state{display:inline-flex;font-size:13px;font-weight:600;gap:6px;color:var(--green)}
+.free .state{color:var(--muted)}
+.paused .state,.paused .time{color:var(--amber)}
+.btns{gap:7px}
+.btns button{flex:1}
+.money{white-space:nowrap}
+.money small{font-size:12px;color:inherit}
+.pad{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.pick{display:inline-flex;gap:3px;direction:ltr;align-items:center}
+.pick button{border:1px solid var(--line);font-size:13px;padding:4px;width:30px;border-radius:6px}
+.pick [aria-pressed=true]{background:var(--pale);color:var(--green);border-color:currentColor}
+.stats{gap:0}
+.stats>div{flex:1}
+.stats b{font-size:20px;display:block;margin-top:3px}
+.stats svg{margin-left:5px}
+.stats small{display:inline-flex;align-items:center;white-space:nowrap}
+.stats .money small{margin-inline-start:5px}
+.type{font-weight:650;font-size:12px;letter-spacing:.5px}
+.time{font-weight:650;letter-spacing:-.35px}
+dialog{background:var(--panel);color:var(--ink);width:min(92%,370px);border:1px solid var(--line);border-radius:16px;padding:22px}
+dialog::backdrop{background:#0d1712a6}
+dialog p{margin:16px 0;font-size:16px}
+dialog .btns{margin-top:22px}
+dialog .item{border-bottom:1px solid var(--line);padding:10px 0}
+dialog .item button{width:32px}
+dialog h2 button{padding:4px}
+dialog .due{font-size:23px;margin-top:16px}
+
+/* A — line up amounts and elapsed times for quick comparisons. */
+.A header{border-bottom:1px solid #cdd3c9}
+.A header .logo{margin-inline-end:12px}
+.A .stats{margin:20px 0 18px}
+.A .stats>div{padding-inline:3%;border-inline-start:1px solid #d5dad1}
+.A .stats>div:first-child{padding-inline-start:0;border:0}
+.A .stats b{font-size:24px}
+.A .stats .money small{font-size:14px}
+.A .stats small svg{color:var(--green)}
+.A .heading{margin:8px 0 14px;gap:24px}
+.A .heading .key{margin-inline-end:auto}
+.ledger{border:1px solid var(--line);background:var(--panel);border-radius:13px;overflow:hidden}
+.line{display:grid;grid-template-columns:1.12fr .86fr 1.15fr .85fr 1fr 1fr 1.2fr 1.75fr;align-items:center;min-height:clamp(54px,calc((100vh - 359px)/7),82px);padding:0 1.55%;gap:8px;font-size:15px}
+.line + .line{border-top:1px solid var(--line)}
+.line.titles{min-height:38px;font-size:13px;font-weight:600;background:#214c3c;color:#f8faf2}
+.line.paused{background:#fff7e6}
+.line .id{display:flex;align-items:center;gap:12px}
+.line .num{font-size:18px;display:inline-grid;place-items:center;width:34px;height:33px;border-radius:8px;background:var(--pale);color:var(--green)}
+.line.free .num{background:#efefe9;color:#58685f}
+.line.paused .num{background:#ffe5b5;color:var(--amber)}
+.line .time,.line .money{font-size:17px}
+.line .btns button{font-size:13px;padding:7px 8px}
+.line .dash{color:#9ba59e}
+.line .pad{gap:10px}
+.line .pad svg{width:21px;height:21px;color:var(--muted)}
+.line .btns .primary{padding:8px}
+.A .rate{color:var(--muted)}
+.line>bdi{text-align:right}
+.line:not(.titles)>:nth-child(7){padding-inline-start:5px}
+.line.titles span:nth-child(7){padding-inline-start:5px}
+.A .type{font-size:13px}
+.line.titles span:last-child{text-align:center}
+
+/* B — a sample floor plan with a fixed checkout panel. */
+.B{--paper:#f4efe4;--panel:#fffdf6;--line:#dfd9c9;--ink:#223628;--green:#22503a;--muted:#676e5f;--pale:#dfedde}
+.B header{height:82px}
+.B .wrap{width:min(95%,1510px)}
+.B .stats{margin-right:20px;min-width:45%}
+.B .stats>div{padding-inline:20px}
+.B .stats b{font-size:17px}
+.B .stats small{font-size:12px}
+.B .clock{font-size:20px}
+.floor{display:grid;grid-template-columns:1fr clamp(325px,26vw,385px);gap:22px;padding-bottom:15px;min-height:calc(100vh - 140px)}
+.plan,.ticket{border:1px solid var(--line);border-radius:19px}
+.plan{position:relative;overflow:hidden;display:flex;flex-direction:column;background:#ede9dc}
+.plan .heading{padding:18px 22px;margin:0;background:var(--panel);border-bottom:1px solid var(--line)}
+.plan .heading h1{font-size:23px}
+.plan .heading .key{margin-inline-end:auto}
+.plan .heading button{font-size:13px}
+.tiles{flex:1;display:grid;grid-template-columns:repeat(4,1fr);align-content:space-evenly;gap:36px 2%;padding:20px 2.7%;background-image:radial-gradient(#cbc7b880 1px,transparent 1px);background-size:15px 15px}
+.seat{width:100%;position:relative;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:20px 2px 48px;min-height:190px;height:clamp(190px,29vh,288px);border:1px solid #d9d4c7;border-radius:22px;background:#f9f7ef;color:#60685f}
+.seat .tv{width:62%;height:8px;border-radius:4px;background:currentColor;position:absolute;top:10px}
+.tv:after{content:'';position:absolute;right:35%;width:30%;top:10px;border-top:2px solid currentColor}
+.seat .sofa{position:absolute;width:72%;height:22%;bottom:8px;color:#d4d2c8}
+.seat.run{background:#dce9d8;border-color:#acc3a5;color:#224c31}
+.seat.run .sofa{color:#86b48c}
+.seat.paused{background:#fce8bc;border-color:#e5bb6f;color:#834d11}
+.seat.paused .sofa{color:#e9b564}
+.seat .time{font-size:clamp(17px,1.52vw,24px)}
+.seat strong{font-size:23px}
+.seat .type{font-size:11px}
+.seat .state{font-size:12px}
+.seat .money{font-weight:600;font-size:14px}
+.seat[aria-pressed=true]{outline:3px solid #245e3d;outline-offset:4px}
+.seat[aria-pressed=true]:after{content:'✓';position:absolute;top:-9px;right:-9px;background:var(--green);color:white;border-radius:50%;height:26px;width:26px;display:grid;place-items:center}
+.counter{border-radius:20px;border:2px dashed #cabb99;background:#faf5e7;flex-direction:column;gap:10px;color:#664924;font-size:16px}
+.counter img{width:90%;max-width:164px}
+.counter .plus{border:0;background:#f3e5c4;padding:6px 12px;border-radius:8px;font-size:13px}
+.ticket{background:var(--panel);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 4px 12px #503c1b07}
+.ticket .top{background:var(--green);color:#fffdf6;padding:22px 24px}
+.ticket .top small{color:#d8e6d9}
+.ticket .top h2{margin-top:6px;font-size:26px}
+.ticket .top svg{height:26px;width:26px}
+.ticket .top .type{border:1px solid #bed3c180;border-radius:7px;padding:5px 9px}
+.ticket section{padding:18px 24px;flex:1;display:flex;flex-direction:column}
+.ticket .duration{font-size:38px;letter-spacing:-1.6px}
+.ticket .state{margin-inline-start:auto}
+.ticket.paused .state{color:var(--amber)}
+.ticket.free .state{color:var(--muted)}
+.ticket .prop{border-bottom:1px solid var(--line);padding:15px 0;justify-content:space-between}
+.ticket .prop small{font-size:14px}
+.ticket .amount{padding:17px 0 10px;margin-top:auto;border-top:2px dashed #d3cbbb}
+.ticket .amount b{font-size:29px;display:block}
+.ticket .btns button{min-height:46px}
+.ticket .pick button{width:33px}
+.ticket .btns .stop{background:var(--green);color:white}
+.ticket .note{font-size:13px;margin-top:12px;text-align:center;color:var(--muted)}
+
+/* C — a high-contrast clock board for evening shifts. */
+.C{--paper:#121614;--panel:#1e2421;--line:#37423b;--green:#a6e998;--pale:#2d4832;--ink:#f3f5ec;--muted:#a9b5ae;--amber:#ffc670;--red:#ffb0a1;--rose:#452e29}
+.C nav{background:#080b09}
+.C header{height:80px;border-bottom:1px solid var(--line);gap:24px}
+.C .clock{font-size:23px}
+.C .open:before,.C .key .active,.C .run .state:before{background:var(--green)}
+.C .primary{color:#102d18}
+.C .heading{margin:18px 0}
+.C .key{margin-inline-end:auto;margin-inline-start:18px}
+.C .stats{gap:25px;margin-inline:auto}
+.C .stats b{font-size:16px}
+.C .stats small{font-size:12px}
+.C .stats svg{width:15px}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding-bottom:18px}
+.module{border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;padding:17px 19px;min-height:clamp(225px,calc(50vh - 125px),340px);background:var(--panel)}
+.module .index{font-size:28px;letter-spacing:-1px;line-height:1;font-weight:720}
+.module .type{color:var(--muted)}
+.module .state{margin-inline-start:auto;border-radius:20px;padding:3px 10px;background:#303933}
+.module.run .state{background:var(--pale)}
+.module.paused{background:#2d281f;border-color:#745633}
+.module.paused .state{background:#49381e}
+.module.run{border-color:#4d6954;background:#1f2c23}
+.module .face{display:flex;flex-direction:column;justify-content:center;flex:1;padding:13px 0 7px}
+.module .time{font-size:clamp(29px,3.15vw,56px);font-weight:620;letter-spacing:-1.6px;line-height:1.15;direction:ltr;text-align:right}
+.module.run .time{color:var(--green)}
+.module .money{font-weight:600;font-size:21px;margin-top:3px}
+.module .info{justify-content:space-between;color:var(--muted);font-size:13px;margin:6px 0 16px}
+.module .info .pad{font-weight:500}
+.module .btns button,.module>button{padding:9px 5px}
+.module .pause{background:#ffffff08;border-color:#ffffff20}
+.module .pick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:9px}
+.module .pick button{width:100%;height:39px;font-size:16px}
+.module.free .info{margin-top:0}
+.module .setup{display:flex;flex-direction:column;justify-content:center;flex:1;gap:6px;padding:12px 0}
+.module .setup>small{font-size:14px}
+.shop{position:relative;overflow:hidden;background:#d4be89;color:#322712;border-color:#d4be89;gap:4px}
+.shop img{width:73%;height:0;min-height:55px;object-fit:contain;flex:1 1 0px;align-self:center}
+.shop h2{font-size:19px}
+.shop .sub{color:#483811;margin-bottom:8px}
+.shop button{color:#f6ebd2;background:#392f1a}
+@media(min-width:1000px) and (max-height:730px){
+header,.C header,.B header{height:64px}
+.A .stats{margin:9px 0}
+.A .stats b{font-size:20px}
+.A .heading,.C .heading{margin:8px 0}
+.line{min-height:clamp(48px,calc((100vh - 288px)/7),65px)}
+.floor{min-height:calc(100vh - 114px)}
+.plan .heading{padding:12px 16px}
+.tiles{gap:22px 2%;padding:16px 3%}
+.ticket .top{padding:15px 20px}
+.ticket .prop{padding:10px 0}
+.ticket section{padding:12px 18px}
+.ticket .amount{padding:10px 0}
+.module{min-height:clamp(200px,calc(50vh - 103px),280px);padding:10px 14px}
+.board{gap:12px;padding-bottom:8px}
+.module .setup{padding:7px 0}
+.module .time{font-size:clamp(28px,2.85vw,38px)}
+.module .pick button{height:34px}
+.module .btns button,.module>button{padding:7px 3px}
+.shop img{min-height:44px}
+.module .face{padding:6px 0}
+.module .info{margin:4px 0 10px}
+}
+@media(max-width:1180px){
+.wrap,.B .wrap{width:96%}
+.line{font-size:13px;gap:4px;padding-inline:1%;grid-template-columns:1fr .8fr 1.25fr .75fr .9fr .8fr 1fr 1.65fr}
+.line .btns button{padding-inline:6px;gap:4px}
+.line .time,.line .money{font-size:15px}
+.line .id{gap:7px}
+.B .stats>div{padding-inline:8px}
+.B header,.C header{gap:12px}
+.floor{gap:12px;grid-template-columns:1fr 290px}
+.ticket section{padding-inline:15px}
+.plan .heading{padding-inline:12px;gap:9px}
+.plan .heading h1{font-size:19px}
+.key{gap:10px;font-size:13px}
+.module{padding-inline:13px}
+.module .btns button{font-size:13px}
+}
+@media(max-width:999px){
+nav span,.open small,.C .stats,.B .stats,.A header .open,.line .rate,.line.titles span:nth-child(6){display:none}
+header,.C header,.B header{height:66px;gap:12px}
+.heading,.plan .heading{flex-wrap:wrap}
+.logo{font-size:105px}
+.line{grid-template-columns:1fr .8fr 1.32fr .8fr 1fr 1fr 1.8fr}
+.board{grid-template-columns:repeat(2,minmax(0,1fr))}
+.floor{grid-template-columns:1fr 275px}
+.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;padding:15px}
+.seat{height:190px}
+.ticket{align-self:start;position:sticky;top:10px}
+.plan .heading .key{order:3;width:100%}
+.plan .heading h1{margin-inline-end:auto}
+.A .stats>div{padding-inline:1.5%}
+.A .stats b{font-size:19px}
+}
+@media(max-width:800px){
+.line.titles{display:none}
+.line{display:flex;flex-wrap:wrap;padding:12px;gap:8px 12px}
+.line .btns{margin-inline-start:auto}
+.line .state{min-width:60px}
+.line .time{min-width:70px}
+.A header>.outline,.line .dash{display:none}
+.A .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.A .stats>div{border:0;padding:0}
+.A .stats b{font-size:18px}
+.A .heading,.C .heading{gap:8px}
+.A .key,.C .key{order:3;width:100%;margin:0}
+}
+@media(max-width:690px){
+nav{padding:0 6px;gap:2px;height:44px}
+nav button{padding:6px 8px;font-size:12px}
+nav .reset{font-size:0;gap:0;margin-inline-start:0}
+.wrap,.B .wrap{width:94%}
+header .open,.B header .outline,.C header .outline,header .primary svg{display:none}
+header .clock,.C header .clock{font-size:16px}
+header .primary{padding:6px}
+header,.B header,.C header{gap:8px}
+h1{font-size:21px}
+.heading button{padding:7px;font-size:13px}
+.line .btns{width:100%}
+.line .id{flex:1}
+.line .state{order:0}
+.line .startTime{display:none}
+.line .time{width:48%}
+.line .money{margin-inline-start:auto}
+.line .pick button{width:26px}
+.floor{display:block}
+.plan{margin-bottom:10px}
+.ticket{position:static}
+.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 6px;padding:12px}
+.seat{min-height:100px;height:auto;padding:21px 0 8px;gap:4px;border-radius:10px}
+.seat .sofa,.seat .state:before,.seat .type,.counter img,.counter .plus{display:none}
+.seat .tv{height:4px;top:7px}
+.tv:after{top:6px}
+.seat[aria-pressed=true]{outline:2px solid #245e3d;outline-offset:1px}
+.seat[aria-pressed=true]:after{width:18px;height:18px;top:-6px;right:-4px}
+.seat strong{font-size:18px}
+.seat .time,.seat .state,.seat .money,.seat .money small{font-size:10px}
+.counter{font-size:12px;white-space:normal;padding:0;border-radius:10px}
+.ticket .top,.ticket section,.plan .heading{padding:10px 14px}
+.ticket .top h2,.ticket .amount b{font-size:21px}
+.ticket .duration{font-size:26px}
+.ticket .prop,.ticket .amount{padding:8px 0}
+.board{gap:9px}
+.module{padding:10px;min-height:205px;border-radius:12px}
+.module .row{gap:5px}
+.module .state{font-size:10px;gap:4px;padding:3px 5px}
+.module .index{font-size:21px}
+.module .type,.module .info,.module .info small{font-size:10px}
+.module .time{font-size:clamp(20px,6.6vw,32px);letter-spacing:-.7px}
+.module .money,.shop h2{font-size:16px}
+.module .info{flex-wrap:wrap;margin-bottom:8px}
+.module .pick{gap:3px}
+.module .pick button{font-size:12px;height:30px}
+.module .btns button{font-size:12px;padding:7px 3px}
+.module .btns svg,.module .info svg{display:none}
+.module .btns{gap:3px}
+.shop .sub{font-size:11px}
+}
+</style></head>
+<body>
+<svg style="display:none" aria-hidden="true"><symbol id="RotateCcw" viewBox="0 0 24 24"><svg x="0" y="0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg></symbol><symbol id="Gamepad2" viewBox="0 0 24 24"><svg x="0" y="0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-gamepad-2" aria-hidden="true"><line x1="6" x2="10" y1="11" y2="11"></line><line x1="8" x2="8" y1="9" y2="13"></line><line x1="15" x2="15.01" y1="12" y2="12"></line><line x1="18" x2="18.01" y1="10" y2="10"></line><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"></path></svg></symbol><symbol id="Pause" viewBox="0 0 24 24"><svg x="0" y="0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pause" aria-hidden="true"><rect x="14" y="3" width="5" height="18" rx="1"></rect><rect x="5" y="3" width="5" height="18" rx="1"></rect></svg></symbol><symbol id="Play" viewBox="0 0 24 24"><svg x="0" y="0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg></symbol><symbol id="Square" viewBox="0 0 24 24"><svg x="0" y="0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-square" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect></svg></symbol><symbol id="CirclePause" viewBox="0 0 24 24"><svg x="0" y="0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-pause lucide-pause-circle" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="10" x2="10" y1="15" y2="9"></line><line x1="14" x2="14" y1="15" y2="9"></line></svg></symbol><symbol id="CirclePlay" viewBox="0 0 24 24"><svg x="0" y="0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-play lucide-play-circle" aria-hidden="true"><path d="M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z"></path><circle cx="12" cy="12" r="10"></circle></svg></symbol><symbol id="Popcorn" viewBox="0 0 24 24"><svg x="0" y="0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-popcorn" aria-hidden="true"><path d="M18 8a2 2 0 0 0 0-4 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0 0 4"></path><path d="M10 22 9 8"></path><path d="m14 22 1-14"></path><path d="M20 8c.5 0 .9.4.8 1l-2.6 12c-.1.5-.7 1-1.2 1H7c-.6 0-1.1-.4-1.2-1L3.2 9c-.1-.6.3-1 .8-1Z"></path></svg></symbol><symbol id="Wallet" viewBox="0 0 24 24"><svg x="0" y="0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg></symbol><symbol id="ReceiptText" viewBox="0 0 24 24"><svg x="0" y="0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-receipt-text" aria-hidden="true"><path d="M13 16H8"></path><path d="M14 8H8"></path><path d="M16 12H8"></path><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"></path></svg></symbol><symbol id="Users" viewBox="0 0 24 24"><svg x="0" y="0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-users" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><path d="M16 3.128a4 4 0 0 1 0 7.744"></path><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><circle cx="9" cy="7" r="4"></circle></svg></symbol><symbol id="Monitor" viewBox="0 0 24 24"><svg x="0" y="0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-monitor" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line></svg></symbol><symbol id="Plus" viewBox="0 0 24 24"><svg x="0" y="0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></symbol><symbol id="X" viewBox="0 0 24 24"><svg x="0" y="0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></symbol></svg>
+<nav aria-label="خيارات التصميم"><span>معاينة ببيانات تجريبية</span>
+<button data-mode="A"><bdi>A</bdi> السجل</button>
+<button data-mode="B"><bdi>B</bdi> الخريطة</button>
+<button data-mode="C"><bdi>C</bdi> الليلية</button>
+<button class="reset" data-action="reset" aria-label="إعادة ضبط البيانات"><svg><use href="#RotateCcw"/></svg> إعادة الضبط</button>
+</nav>
+<main class="wrap"></main><dialog></dialog>
+<script>
+// This demo keeps all sample sessions in memory and never opens the lounge database.
+const app=document.querySelector('main'), dialog=document.querySelector('dialog')
+const icon=name=>`<svg aria-hidden="true"><use href="#${name}"/></svg>`
+const text=(value,cls='')=>`<bdi class="${cls}">${value}</bdi>`
+const money=value=>`<span class="money">${text(value.toLocaleString('en-US'))} <small>ل.س</small></span>`
+const pad=n=>String(n).padStart(2,'0')
+const clock=n=>[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(pad).join(':')
+const rate=s=>(s.id===7?17000:14000)+Math.max(0,s.pads-2)*2500
+const cost=s=>Math.floor(rate(s)*s.seconds/1800000)*500
+const button=(action,label,cls='',id='',attrs='')=>`<button class="${cls}" data-action="${action}" data-id="${id}" ${attrs}>${label}</button>`
+let mode=['A','B','C'].includes(location.hash.slice(1))?location.hash.slice(1):'A'
+let screens,selected,paid,closed,snacks,now,cart,checkout
+function reset(){
+  now=20*3600+42*60+18
+  selected=1
+  paid=186500
+  closed=12
+  snacks=32500
+  checkout=0
+  screens=[4480,null,1964,2520,null,980,5903].map((seconds,i)=>({
+    id:i+1,pads:[2,2,4,2,2,2,4][i],seconds,start:now-seconds-(i===3?600:0),
+    status:i===3?'paused':seconds===null?'free':'run'
+  }))
+}
+const running=s=>s.status==='run'
+const free=s=>s.status==='free'
+const type=s=>text(s.id===7?'PS5':'PS4','type')
+const state=s=>`<span class="state">${free(s)?'متاحة':running(s)?'مشغولة':'متوقفة'}</span>`
+const time=s=>`<bdi class="time" data-time="${s.id}">${clock(s.seconds)}</bdi>`
+const amount=s=>`<span data-amount="${s.id}">${money(cost(s))}</span>`
+const start=s=>text(clock(s.start%86400).slice(0,5),'startTime')
+const pads=s=>free(s)?`<div class="pick">${[1,2,3,4].map(n=>button('pad',n,'',s.id,`data-n="${n}" aria-pressed="${n===s.pads}" aria-label="شاشة ${s.id}، عدد القبضات ${n}"`)).join('')}</div>`:`<span class="pad">${icon('Gamepad2')} ${s.pads}</span>`
+const actions=s=>`<div class="btns">${free(s)?button('start',icon('Play')+' بدء جلسة','primary',s.id):
+  button('pause',running(s)?icon('Pause')+' إيقاف':icon('Play')+' استئناف','pause',s.id)+button('finish',icon('Square')+' إنهاء','stop',s.id)}</div>`
+function legend(){
+  const item=(cls,n,name)=>`<span><i class="${cls}"></i>${n} ${name}</span>`
+  return `<div class="key">${item('active',screens.filter(running).length,'مشغولة')}${item('available',screens.filter(free).length,'متاحة')}${item('wait',screens.filter(s=>s.status==='paused').length,'متوقفة')}</div>`
+}
+const all=()=>button('all',screens.some(s=>s.global)?icon('CirclePlay')+' استئناف الكل':icon('CirclePause')+' إيقاف الكل مؤقتاً','outline')
+const shop=()=>button('shop',icon('Popcorn')+' بيع سناكات','primary')
+const metric=(name,label,value)=>`<div><small>${icon(name)} ${label}</small><b>${value}</b></div>`
+function stats(){
+ return `<div class="stats">${metric('Wallet','المقبوضات',money(paid))}${metric('ReceiptText','الجلسات المكتملة',closed)}${mode==='A'?metric('Popcorn','مبيعات السناكات',money(snacks)):''}${metric('Users','ديون الزبائن',money(27500))}</div>`
+}
+function header(){
+ return `<header><div class="logo">JUE-GO</div>
+ <div class="row open">يوم العمل مفتوح${mode==='A'?'<small>منذ 17:00</small>':''}</div>
+ ${mode==='A'?'<div class="grow"></div>':stats()}
+ <bdi class="clock">${clock(now%86400)}</bdi>
+ ${mode==='B'?'<div class="grow"></div>':''}
+ ${mode==='C'?all():shop()}</header>`
+}
+function ledger(){
+ const dash='<span class="dash">—</span>'
+ return `${stats()}<div class="heading"><h1>شاشات اللعب</h1>${legend()}${all()}</div>
+ <section class="ledger"><div class="line titles">${['الشاشة','الحالة','القبضات','البداية','مدة اللعب','سعر الساعة','التكلفة (ل.س)','الإجراءات'].map(t=>`<span>${t}</span>`).join('')}</div>
+ ${screens.map(s=>`<div class="line ${s.status}">
+ <div class="id"><b class="num">${s.id}</b>${type(s)}</div>
+ <div>${state(s)}</div>${pads(s)}
+ ${free(s)?dash:start(s)}${free(s)?dash:time(s)}
+ ${text(rate(s).toLocaleString('en-US'),'rate')}
+ ${free(s)?dash:`<b class="money" data-row="${s.id}">${cost(s).toLocaleString('en-US')}</b>`}
+ ${actions(s)}</div>`).join('')}</section>`
+}
+// A sample arrangement, with the controls for the selected screen on the left.
+const sofa=`<svg class="sofa" viewBox="0 0 132 48" aria-hidden="true">
+<rect x="10" y="5" width="112" height="39" rx="8" fill="currentColor"/>
+<g fill="currentColor" stroke="#203625" stroke-opacity=".24" stroke-width="1.5">
+<rect x="13" y="2" width="52" height="30" rx="7"/><rect x="67" y="2" width="52" height="30" rx="7"/>
+<path d="M2 12Q2 6 8 6T15 12V28H117V12Q117 6 124 6T130 12V34Q130 44 120 44H12Q2 44 2 34Z"/></g>
+<path d="M12 32H120" stroke="white" opacity=".3" stroke-width="3" stroke-linecap="round"/></svg>`
+function mapView(){
+ const s=screens[selected-1]
+ const prop=(label,v)=>`<div class="prop row"><small>${label}</small><b>${v}</b></div>`
+ const seat=t=>button('select',`<span class="tv"></span><strong>${t.id} ${type(t)}</strong>${state(t)}${free(t)?'<small>بدء جلسة</small>':time(t)+amount(t)}${sofa}`,'seat '+t.status,t.id,`aria-pressed="${t.id===selected}"`)
+ return `<div class="floor"><section class="plan"><div class="heading"><h1>خريطة الصالة</h1>${legend()}${all()}</div>
+ <div class="tiles">${screens.map(seat).join('')}${button('shop','<img src="../src/assets/snacks.svg" alt="">ركن السناكات<span class="plus">+ تسجيل بيع</span>','counter')}</div></section>
+ <aside class="ticket ${s.status}"><div class="top"><small>الشاشة المحددة</small><h2 class="row">${icon('Monitor')} الشاشة ${s.id}<i class="grow"></i>${type(s)}</h2></div>
+ <section><div class="row"><small>مدة اللعب</small>${state(s)}</div>
+ <div class="duration">${free(s)?text('00:00:00'):time(s)}</div>
+ ${prop('وقت البداية',free(s)?'الآن':start(s))}${prop('عدد القبضات',pads(s))}${prop('سعر الساعة',money(rate(s)))}
+ <div class="amount"><small>التكلفة الحالية</small><b>${amount(s)}</b></div>${actions(s)}
+ <div class="note">اختر شاشة من الخريطة لإدارة جلستها</div></section></aside></div>`
+}
+function board(){
+ const module=s=>`<section class="module ${s.status}">
+ <div class="row">${text(pad(s.id),'index')}${type(s)}${state(s)}</div>
+ ${free(s)?`<div class="setup"><small>عدد القبضات</small>${pads(s)}</div><div class="info row"><small>سعر الساعة</small><b>${money(rate(s))}</b></div>`:
+ `<div class="face">${time(s)}${amount(s)}</div><div class="info row">${pads(s)}<span>منذ ${start(s)}</span><span>${text(rate(s).toLocaleString('en-US'))} / ساعة</span></div>`}
+ ${actions(s)}</section>`
+ return `<div class="heading"><h1>شاشات اللعب</h1>${legend()}${shop()}</div><div class="board">
+ ${screens.map(module).join('')}<section class="module shop"><img src="../src/assets/snacks.svg" alt=""><h2>السناكات والمشروبات</h2><p class="sub">مبيعات اليوم · ${money(snacks)}</p>${button('shop',icon('Plus')+' تسجيل بيع')}</section></div>`
+}
+function draw(){
+ document.body.className=mode
+ document.querySelectorAll('nav [data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)))
+ app.innerHTML=header()+({A:ledger,B:mapView,C:board})[mode]()
+}
+function modal(title,content,confirm){
+ dialog.innerHTML=`<h2 class="row">${title}<span class="grow"></span>${button('cancel',icon('X'),'','','aria-label="إغلاق"')}</h2>${content}<div class="btns">${confirm}${button('cancel','إلغاء','outline')}</div>`
+ if(!dialog.open)dialog.showModal()
+}
+const products=[['مياه',1500],['مشروب غازي',5000],['شيبس',3500]]
+const total=()=>products.reduce((v,p,i)=>v+p[1]*cart[i],0)
+function order(){
+ const lines=products.map(([name,price],i)=>`<div class="row item"><div class="grow"><b>${name}</b><br><small>${money(price)}</small></div>${button('minus','−','outline',i)}${cart[i]}${button('plus','+','outline',i)}</div>`).join('')
+ modal('بيع سناكات',lines+`<b class="row due">${money(total())}</b>`,button('sell','تأكيد البيع','primary','',total()?'':'disabled'))
+}
+dialog.onclose=()=>checkout=0
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ const id=Number(b.dataset.id),s=screens[id-1]
+ if(b.dataset.mode){mode=b.dataset.mode;location.hash=mode}
+ switch(b.dataset.action){
+ case 'reset':reset();break
+ case 'select':selected=id;break
+ case 'pad':s.pads=Number(b.dataset.n);break
+ case 'start':s.seconds=0;s.start=now;s.status='run';break
+ case 'pause':s.status=running(s)?'paused':'run';s.global=false;break
+ case 'all':{
+   const resume=screens.some(t=>t.global)
+   screens.forEach(t=>{if(resume?t.global:running(t)){t.status=resume?'run':'paused';t.global=!resume}})
+   break
+ }
+ case 'finish':
+   checkout=id
+   return modal('إنهاء جلسة الشاشة '+id,`<p>مدة اللعب · ${time(s)}</p><b class="due">${money(cost(s))}</b>`,button('pay','تأكيد الدفع','primary',id))
+ case 'pay':paid+=cost(s);closed++;s.status='free';s.seconds=null;s.global=false;dialog.close();break
+ case 'cancel':return dialog.close()
+ case 'shop':cart=[0,0,0];return order()
+ case 'plus':cart[id]++;return order()
+ case 'minus':cart[id]=Math.max(0,cart[id]-1);return order()
+ case 'sell':paid+=total();snacks+=total();dialog.close();break
+ }
+ draw()
+ if(b.dataset.action==='select'&&innerWidth<=690)document.querySelector('.ticket').scrollIntoView({block:'nearest'})
+})
+window.addEventListener('hashchange',()=>{if(['#A','#B','#C'].includes(location.hash)){mode=location.hash[1];draw()}})
+reset()
+draw()
+// Refresh only the clocks and totals so the controls stay still while staff use them.
+setInterval(()=>{
+ now++
+ app.querySelector('.clock').textContent=clock(now%86400)
+ screens.filter(running).forEach(s=>{
+   if(checkout===s.id)return
+   const old=cost(s)
+   s.seconds++
+   app.querySelectorAll('[data-time="'+s.id+'"]').forEach(el=>el.textContent=clock(s.seconds))
+   if(cost(s)===old)return
+   app.querySelectorAll('[data-amount="'+s.id+'"]').forEach(el=>el.innerHTML=money(cost(s)))
+   const row=app.querySelector('[data-row="'+s.id+'"]')
+   if(row)row.textContent=cost(s).toLocaleString('en-US')
+ })
+},1000)
+</script></body></html>

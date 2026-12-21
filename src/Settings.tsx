@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { accessPricing, type Pricing } from './businessDay'
+import { BackupPanel } from './BackupPanel'
+import { accessPricing, type Pricing, type Snapshot } from './businessDay'
 import { cleanName } from './debts'
 import './settings.css'
 
@@ -8,14 +9,16 @@ type Props = {
   focusProducts: boolean
   close: () => void
   saved: (next: Pricing) => void
+  restored: (snapshot: Snapshot) => void
 }
 
 const priceInput = { type: 'number', min: 1, max: 999999999, step: 1, required: true, dir: 'ltr' }
 
-export function Settings({ pricing, focusProducts, close, saved }: Props) {
+export function Settings({ pricing, focusProducts, close, saved, restored }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [products, setProducts] = useState(pricing.products)
   const [error, setError] = useState('')
+  const [backup, setBackup] = useState(false)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -60,8 +63,16 @@ export function Settings({ pricing, focusProducts, close, saved }: Props) {
 
   return <dialog className="settings" ref={dialog} aria-labelledby="settings-title"
     onCancel={event => { event.preventDefault(); if (!saving) close() }}>
-    <form onSubmit={submit}>
-      <h2 id="settings-title">إعدادات الأسعار</h2>
+    <div className="settings-title">
+      <h2 id="settings-title">الإعدادات</h2>
+      <button disabled={saving} onClick={close} aria-label="إغلاق الإعدادات">×</button>
+    </div>
+    <div className="settings-pages">
+      <button disabled={saving} aria-pressed={!backup} onClick={() => setBackup(false)}>الأسعار</button>
+      <button disabled={saving} aria-pressed={backup} onClick={() => setBackup(true)}>النسخ الاحتياطي</button>
+    </div>
+    {backup && <BackupPanel busy={saving} setBusy={setSaving} restored={restored} />}
+    <form hidden={backup} onSubmit={submit}>
       <p>الأسعار بالليرة السورية. يسري التعديل على الجلسات والمبيعات الجديدة فقط.</p>
       <fieldset disabled={saving}>
         <legend>سعر الساعة حسب عدد القبضات</legend>

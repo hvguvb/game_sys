@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JUE-GO · Dashboard colors</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#282824;background:#eeede9;font:15px/1.35 "Segoe UI",Arial,sans-serif}
+header,nav,a,button,figcaption,.chips{display:flex;align-items:center}
+header{background:#fffefa;justify-content:center;gap:22px;border-bottom:1px solid #d7d6d1;padding:12px 10px;flex-wrap:wrap}
+nav{gap:4px;justify-content:center;flex-wrap:wrap}
+h1{font-size:16px;margin:0;letter-spacing:-.25px}
+a{color:inherit;text-decoration:none}
+button,nav a{font:600 14px "Segoe UI",Arial,sans-serif;border:none;border-radius:8px;gap:9px;padding:10px 12px;background:none;color:inherit;cursor:pointer}
+nav a:hover,button:hover{background:#f0efeb}
+[aria-current="page"],[aria-current="page"]:hover{background:#242522;color:white}
+.chips{gap:2px}
+i{width:17px;height:17px;border-radius:50%;box-shadow:inset 0 0 0 1px #766f6528}
+main{width:min(97%,1710px);margin:0 auto}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px;padding:10px 0 20px}
+figure{margin:0;min-width:0}
+figcaption{justify-content:space-between;font-size:17px;font-weight:650;padding:7px 3px 10px}
+img{display:block;width:100%;height:auto;box-shadow:0 1px 5px #22160015;border-radius:7px}
+section a{display:block;cursor:zoom-in}
+section a:hover img{outline:2px solid #555}
+aside{padding:14px 0}
+aside a{max-width:min(100%,max(820px,calc((100vh - 138px)*1.778)));margin:auto;cursor:zoom-in}
+p{font-size:14px;color:#56564f;text-align:center;margin:15px 0 0}
+[hidden]{display:none}
+@media(max-width:850px){section{grid-template-columns:1fr}header{gap:8px}nav a{font-size:12px;padding:8px 6px}nav i{width:11px;height:11px}}
+</style>
+</head>
+<body>
+<header><h1>JUE-GO · Colors</h1><nav aria-label="Dashboard colors"><a href="#all">All four</a></nav></header>
+<main>
+<section aria-label="Four alternatives"></section>
+<aside hidden><a target="_blank" rel="noopener"><img alt=""></a>
+<p>Sample sessions · Select the image for full size. Use ← and → to switch colors.</p></aside>
+</main>
+<script>
+const options=[["Charcoal & Copper","292b2d","ad491c","fce8d9"],["Teal & Pearl","133f43","006f70","dbefeb"],["Burgundy & Linen","512334","88354a","f4e1e4"],["Graphite & Lime","30362f","c4e87c","343f28"],["Current green","123e2f","146b46","e0f0e4"]]
+const nav=document.querySelector('nav'), grid=document.querySelector('section'), focusView=document.querySelector('aside')
+const full=focusView.querySelector('a'),shot=full.querySelector('img')
+options.forEach(([name,...colors],i)=>{
+ const swatches='<span class="chips">'+colors.map(c=>'<i style="background:#'+c+'"></i>').join('')+'</span>'
+ const title=i===4?name:(i+1)+' · '+name
+ nav.insertAdjacentHTML('beforeend','<a href="#'+(i+1)+'">'+swatches+title+'</a>')
+ if(i<4)grid.insertAdjacentHTML('beforeend','<figure><a href="#'+(i+1)+'"><figcaption>'+title+swatches+'</figcaption><img src="'+(i+1)+'.png" alt="'+name+' lounge dashboard"></a></figure>')
+})
+function show(){
+ const index=Number(location.hash.slice(1))
+ const selected=options[index-1]?index:0
+ Array.from(nav.children).forEach((a,i)=>a.setAttribute('aria-current',selected===i?'page':'false'))
+ grid.hidden=!!selected
+ focusView.hidden=!selected
+ if(selected){
+  full.href=shot.src=selected+'.png'
+  shot.alt=options[selected-1][0]+' dashboard preview'
+ }
+ window.scrollTo(0,0)
+}
+window.addEventListener('hashchange',show)
+window.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return
+ if(e.key==='Escape')location.hash='all'
+ if(!['ArrowRight','ArrowLeft'].includes(e.key))return
+ const current=Number(location.hash.slice(1))||0
+ location.hash=e.key==='ArrowRight'?(current%5)+1:current<=1?5:current-1
+})
+show()
+</script>
+</body></html>
