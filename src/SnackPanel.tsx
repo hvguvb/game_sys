@@ -65,7 +65,7 @@ export function Snacks({ day, busy, save, products, manage }: Props) {
       <span>{day?.closedAt ? 'مبيعات آخر يوم' : 'مبيعات اليوم'} · {money(revenue)}</span>
       <span className="snack-action">{open ? <><Plus /> تسجيل بيع</> : 'عرض القائمة'}</span>
     </button>
-    <dialog ref={dialog} className="snacks" aria-labelledby="snacks-title">
+    <dialog ref={dialog} className="snacks" aria-labelledby="snacks-title" onClose={() => selectSale(null)}>
       <div className="snack-title">
         <h2 id="snacks-title">السناكات والمشروبات</h2>
         <button aria-label="إغلاق السناكات" onClick={() => dialog.current?.close()}><X /></button>

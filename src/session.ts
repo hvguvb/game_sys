@@ -41,16 +41,16 @@ export function getDurationMinutes(startTime: Date, endTime: Date): number {
 
 // Charge proportionally for the exact duration using the hourly rate.
 export function calculatePrice(minutes: number, hourlyRate: number): number {
-  return (minutes * hourlyRate) / 60;
+  // Recover the original whole milliseconds before multiplying. For example,
+  // 40.8 minutes at 12,500/hour must land exactly on 8,500 before flooring.
+  const milliseconds = Math.round(minutes * 60_000);
+  return (milliseconds * hourlyRate) / 3_600_000;
 }
 
 // Round the total down to a multiple of 500 lira.
 export function roundPrice(price: number): number {
   return Math.floor(price / 500) * 500;
 }
-
-
-
 
 // Stop billing at the start of an ongoing pause and exclude earlier breaks.
 export function playingMinutes(session: Session, until: Date): number {

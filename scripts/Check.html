@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<title>JUE-GO | Offline check</title>
+<style>
+body{max-width:640px;margin:10vh auto;background:#f3f1e5;color:#25362b;font:17px/1.6 "Segoe UI",sans-serif;padding:16px}
+main{background:#fffdf3;border:2px solid #7a8a6e;padding:22px}
+h1{font-size:23px;margin:0}strong{color:#256544}#failure{color:#a72d22}
+</style>
+<main><h1>JUE-GO · Offline check</h1>
+<p id="browser"></p>
+<strong id="status">Checking browser features and storage…</strong>
+<p id="failure"></p>
+<p>This check uses test data only. It never opens your lounge records.</p>
+</main>
+<script>
+var statusText = document.getElementById('status')
+document.getElementById('browser').textContent = navigator.userAgent
+function fail(message) {
+  statusText.textContent = 'Check incomplete'
+  document.getElementById('failure').textContent = message
+}
+try {
+  if (!window.indexedDB || !window.HTMLDialogElement || !HTMLDialogElement.prototype.showModal ||
+      !window.File || !File.prototype.text || !window.Intl || !window.Blob || !window.Promise ||
+      !Object.fromEntries || !window.ResizeObserver) throw Error('Open this file with Firefox 115 ESR or newer.')
+  var key = 'juego.check'
+  var previous = localStorage.getItem(key)
+  var request = indexedDB.open('juego-install-check', 1)
+  request.onupgradeneeded = function () { request.result.createObjectStore('check') }
+  request.onerror = function () { fail('Cannot open local storage. Use a regular browser window.') }
+  request.onsuccess = function () {
+    var db = request.result
+    var tx = db.transaction('check','readwrite')
+    var store = tx.objectStore('check')
+    var read = store.get('saved')
+    store.put(new Date(), 'saved')
+    tx.onabort = function () { fail('Could not write test records.') }
+    tx.oncomplete = function () {
+      db.close()
+      localStorage.setItem(key, 'ok')
+      statusText.textContent = previous && read.result instanceof Date
+        ? 'Browser and storage checks passed. If you fully closed Firefox between checks, persistence passed too.'
+        : 'First check passed. Close all Firefox windows, then open this check again. If this message repeats, do not use the app for live sales.'
+    }
+  }
+} catch (error) { fail(error.message) }
+</script></html>

@@ -16,16 +16,20 @@ export function DebtPanel({ accounts, enabled, record }: Props) {
   const [failed, setFailed] = useState(false)
   const total = accounts.reduce((sum, account) => sum + account.amount, 0)
 
+  // A cancelled entry must not reappear for the next customer.
+  function clearDraft() {
+    setName('')
+    setAmount('')
+    setFailed(false)
+  }
+
   // A repayment always clears the customer's entire outstanding balance.
   async function submit(account: Balance, kind: DebtEntry['kind']) {
     if (!enabled) return
     if (kind === 'repayment' && !window.confirm(`تأكيد استلام كامل دين ${account.name} بقيمة ${account.amount.toLocaleString('en-US')} ل.س؟`)) return
     const saved = await record({ ...account, kind, at: new Date() })
     setFailed(!saved)
-    if (saved && kind === 'charge') {
-      setName('')
-      setAmount('')
-    }
+    if (saved && kind === 'charge') clearDraft()
   }
 
   return (
@@ -38,7 +42,7 @@ export function DebtPanel({ accounts, enabled, record }: Props) {
       <datalist id="customers">
         {accounts.map(account => <option key={account.name} value={account.name} />)}
       </datalist>
-      <dialog ref={dialog} className="debts" aria-labelledby="debts-title">
+      <dialog ref={dialog} className="debts" aria-labelledby="debts-title" onClose={clearDraft}>
         <div className="debt-row">
           <h2 id="debts-title">ديون الزبائن</h2>
           <button onClick={() => dialog.current?.close()}>إغلاق</button>

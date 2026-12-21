@@ -361,11 +361,11 @@ function App() {
             <span>{active.length - paused} مشغولة</span>
             <span>{paused} متوقفة</span>
           </div>
+          {pausedAll && <p className="pause-note">الشاشات متوقفة مؤقتاً. استأنف الكل لبدء جلسات جديدة.</p>}
           {open && <button className="pause-all" disabled={busy} onClick={toggleAll}>
             {pausedAll ? <><Play /> استئناف الكل</> : <><CirclePause /> إيقاف الكل مؤقتاً</>}
           </button>}
         </div>
-        {pausedAll && <p className="pause-note">الشاشات متوقفة مؤقتاً. استأنف الكل لبدء جلسات جديدة.</p>}
         {/* Screen 7 is the only PS5. The last grid slot opens the snack counter. */}
         <div className="screens-grid">
           {[1, 2, 3, 4, 5, 6, 7].map((number) => (

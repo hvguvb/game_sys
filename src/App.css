@@ -54,7 +54,7 @@
 .screen-heading { min-height: 76px; gap: 22px; }
 .counts { gap: 18px; font-size: 14px; font-weight: 500; color: var(--muted); }
 .pause-all { margin-right: auto; padding: 7px 14px; font-size: 14px; }
-.pause-note { margin: 0 0 12px; color: var(--warning); font-weight: 600; }
+.pause-note { font-size: 14px; color: var(--warning); font-weight: 600; }
 .counts span::before, .status::before {
   content: ''; width: 7px; height: 7px; background: #46ac69;
 }
@@ -218,6 +218,7 @@ input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
   .day-state { grid-column: 1 / -1; }
   .day-toggle { grid-area: auto; font-size: 13px; padding: 10px 6px; }
   .screen-heading { flex-wrap: wrap; gap: 10px; padding: 15px 0; min-height: 0; }
+  .pause-note { order: 4; width: 100%; }
   .counts { order: 3; width: 100%; gap: 18px; }
   .metric strong { font-size: 16px; }
   .debts-button { padding: 0; }
