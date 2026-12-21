@@ -1,3 +1,4 @@
+import { zipSync } from 'fflate'
 import { build } from 'vite'
 import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises'
 
@@ -25,11 +26,19 @@ const html = files.find(f => f.fileName === 'index.html').source
 
 await mkdir(output, { recursive: true })
 await writeFile(output + '/JUE-GO.html', html)
-for (const name of ['Install.vbs', 'README.txt', 'Check.html']) await copyFile('scripts/' + name, output + '/' + name)
+const extras = ['Install.vbs', 'README.txt', 'Check.html']
+for (const name of extras) await copyFile('scripts/' + name, output + '/' + name)
 
-const packages = ['react', 'react-dom', 'scheduler', 'lucide-react', 'zod',
+const packages = ['react', 'react-dom', 'scheduler', 'lucide-react', 'zod', 'fflate',
   '@fontsource-variable/inter', '@fontsource/ibm-plex-sans-arabic']
 const licenses = await Promise.all(packages.map(async name =>
   name + '\n' + await readFile('node_modules/' + name + '/LICENSE', 'utf8')))
 await writeFile(output + '/LICENSES.txt', licenses.join('\n\n'))
-console.log('Offline app ready in ' + output)
+
+// Only ship known files, even if a previous install left unrelated files here.
+const archive = {}
+for (const name of ['JUE-GO.html', 'LICENSES.txt', ...extras]) {
+  archive['JUE-GO/' + name] = await readFile(output + '/' + name)
+}
+await writeFile(output + '-Offline.zip', zipSync(archive))
+console.log('Offline package ready in ' + output + '-Offline.zip')

@@ -179,3 +179,17 @@ export async function restoreSnapshot(snapshot: Snapshot, dayRevision: number, p
     tx.onabort = () => reject(conflict ? new Error('conflict') : tx.error)
   })
 }
+
+// Folder permissions belong to this browser, never to an exported backup.
+export async function exportFolder(next?: FileSystemDirectoryHandle | null) {
+  const db = await database
+  return new Promise<FileSystemDirectoryHandle | undefined>((resolve, reject) => {
+    const tx = db.transaction('settings', next === undefined ? 'readonly' : 'readwrite')
+    const store = tx.objectStore('settings')
+    if (next === null) store.delete('exportFolder')
+    else if (next) store.put(next, 'exportFolder')
+    const request = store.get('exportFolder')
+    tx.oncomplete = () => resolve(request.result)
+    tx.onabort = () => reject(tx.error)
+  })
+}

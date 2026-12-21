@@ -5,6 +5,7 @@ import coin from './assets/valley/coin.png'
 import trophy from './assets/valley/trophy.png'
 import gamepad from './assets/valley/gamepad.png'
 import monitor from './assets/valley/monitor.png'
+import { exportDay } from './closeDay'
 import { Settings } from './Settings'
 import { Snacks } from './SnackPanel'
 import { Statistics } from './Statistics'
@@ -74,7 +75,8 @@ function ScreenCard({ rates, screenNumber, consoleType, session, enabled, paused
     }
     // Save the rate at the start so this session keeps the same rate.
     const hourlyRate = hourlyPrice(rates, controllers)
-    void saveSession({ id: `${screenNumber}-${Date.now()}`, screenNumber, consoleType, controllers, startTime: start, rates, hourlyRate, endTime: null, discount: 0, finalAmount: null })
+    const id = crypto.getRandomValues(new Uint32Array(3)).join('-')
+    void saveSession({ id, screenNumber, consoleType, controllers, startTime: start, rates, hourlyRate, endTime: null, discount: 0, finalAmount: null })
     setNow(Date.now())
     setError('')
   }
@@ -203,6 +205,7 @@ function App() {
   const [day, setDay] = useState<BusinessDay | null>(null)
   const [busy, setBusy] = useState(true)
   const [history, setHistory] = useState<BusinessDay[] | null>(null)
+  const [exportStatus, setExportStatus] = useState('')
   const [warning, setWarning] = useState('')
 
   useEffect(() => {
@@ -224,6 +227,7 @@ function App() {
 
   // Reset timers and unfinished forms so no old screen state survives a restore.
   function applyBackup(snapshot: Snapshot) {
+    setExportStatus('')
     setDay(snapshot.days[snapshot.days.length - 1] ?? null)
     setPricing(snapshot.pricing)
     setHistory(null)
@@ -234,6 +238,7 @@ function App() {
   }
 
   function showDays(days: BusinessDay[]) {
+    setExportStatus('')
     setDay(days[days.length - 1] ?? null)
     setHistory(days)
   }
@@ -254,7 +259,10 @@ function App() {
   async function saveDay(change: Omit<BusinessDay, 'revision'>) {
     setBusy(true)
     try {
-      setDay(await accessDay(day, { ...change, revision: (day?.revision ?? 0) + 1 }))
+      const saved = await accessDay(day, { ...change, revision: (day?.revision ?? 0) + 1 })
+      setDay(saved)
+      if (saved?.closedAt) await saveFiles(saved)
+      else setExportStatus('')
       setWarning('')
       return true
     } catch {
@@ -288,6 +296,19 @@ function App() {
       return togglePause(session, 'all', at)
     })
     void saveDay({ ...day, sessions, pausedAll: !pausedAll })
+  }
+
+  // File errors never reopen a committed day or repeat a payment.
+  async function saveFiles(closed: BusinessDay) {
+    setBusy(true)
+    setExportStatus('جارٍ تجهيز النسخة والتقرير…')
+    try {
+      setExportStatus(await exportDay(closed))
+    } catch {
+      setExportStatus('أُغلق يوم العمل ولكن تعذّر تجهيز الملفين. أعد المحاولة.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   function closeDay() {
@@ -354,6 +375,10 @@ function App() {
         )}
       </section>
       <section aria-labelledby="screens-title">
+        {day?.closedAt && <div className="day-files">
+          <span role="status">{exportStatus || 'ملفات آخر يوم عمل مغلق'}</span>
+          <button disabled={busy} onClick={() => saveFiles(day)}>حفظ النسخة والتقرير مجدداً</button>
+        </div>}
         <div className="screen-heading">
           <h2 id="screens-title">شاشات اللعب</h2>
           <div className="counts">
@@ -369,7 +394,7 @@ function App() {
         {/* Screen 7 is the only PS5. The last grid slot opens the snack counter. */}
         <div className="screens-grid">
           {[1, 2, 3, 4, 5, 6, 7].map((number) => (
-            <ScreenCard key={number} pausedAll={pausedAll} enabled={open && !busy} saveSession={saveSession}
+            <ScreenCard key={`${day?.openedAt.getTime()}-${number}`} pausedAll={pausedAll} enabled={open && !busy} saveSession={saveSession}
               session={active.find(item => item.screenNumber === number) ?? null}
               rates={pricing.rates[number === 7 ? 'PS5' : 'PS4']} screenNumber={number} consoleType={number === 7 ? 'PS5' : 'PS4'} />
           ))}

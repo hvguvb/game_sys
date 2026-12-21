@@ -1,32 +1,25 @@
-# React + TypeScript + Vite
+# JUE-GO
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Arabic dashboard for six PS4 screens and one PS5 screen. The owner opens and closes each business day manually, so an overnight shift stays together.
 
-Currently, two official plugins are available:
+## Development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Use Node.js and npm on the development computer. Run `npm ci` and then `npm run dev`.
 
-## React Compiler
+- `npm run lint` checks the source.
+- `npm test` builds the web app and runs the shift tests in Microsoft Edge.
+- `npm run offline` creates the standalone app and refreshes `release/JUE-GO-Offline.zip`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+To test the standalone build in Google Chrome with the network disabled, run these commands in PowerShell after building it.
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```powershell
+$env:JUEGO_OFFLINE = '1'
+try { node --test tests/shift.test.mjs }
+finally { Remove-Item Env:JUEGO_OFFLINE }
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Installation and records
+
+Extract the ZIP on the lounge laptop and follow [the setup guide](scripts/README.txt). Use the same Windows account, Chrome profile and application path every day. Chrome stores live records in IndexedDB. Export a JSON backup before moving or updating the app.
+
+Closing a day exports a full JSON backup and an Excel report for that day. If the selected folder is unavailable, check Chrome downloads for a ZIP containing both files. Extract the JSON to restore records. Restoring replaces the current data. Keep backups private and copy them to separate storage.

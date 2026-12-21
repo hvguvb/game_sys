@@ -3,7 +3,7 @@ import stand from './assets/valley/snacks.png'
 import { useRef, useState } from 'react'
 import type { BusinessDay } from './businessDay'
 import { cleanName } from './debts'
-import { changeSale, isSettled, total, type Product, type Sale } from './snacks'
+import { changeSale, isSettled, nextSnackId, total, type Product, type Sale } from './snacks'
 import './snacks.css'
 
 type Props = {
@@ -77,7 +77,7 @@ export function Snacks({ day, busy, save, products, manage }: Props) {
     {open ? <form onSubmit={e => {
         e.preventDefault()
         if (!amount || (credit && !customer)) return
-        const sale = editing ?? { id: Date.now(), at: new Date(), customer }
+        const sale = editing ?? { id: nextSnackId(sales), at: new Date(), customer }
         void record({ ...sale, lines }, editing ?? undefined)
       }}>
         <h3>{editing ? 'تعديل الكميات · ' + (customer || 'نقداً') : 'بيع جديد'}</h3>

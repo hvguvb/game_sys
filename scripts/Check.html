@@ -20,9 +20,10 @@ function fail(message) {
   document.getElementById('failure').textContent = message
 }
 try {
-  if (!window.indexedDB || !window.HTMLDialogElement || !HTMLDialogElement.prototype.showModal ||
+  var chromeVersion = /Chrome\/(\d+)/.exec(navigator.userAgent)
+  if (!chromeVersion || Number(chromeVersion[1]) < 109 || !window.indexedDB || !window.HTMLDialogElement || !HTMLDialogElement.prototype.showModal ||
       !window.File || !File.prototype.text || !window.Intl || !window.Blob || !window.Promise ||
-      !Object.fromEntries || !window.ResizeObserver) throw Error('Open this file with Firefox 115 ESR or newer.')
+      !Object.fromEntries) throw Error('Open this file with Chrome 109 or newer.')
   var key = 'juego.check'
   var previous = localStorage.getItem(key)
   var request = indexedDB.open('juego-install-check', 1)
@@ -39,8 +40,8 @@ try {
       db.close()
       localStorage.setItem(key, 'ok')
       statusText.textContent = previous && read.result instanceof Date
-        ? 'Browser and storage checks passed. If you fully closed Firefox between checks, persistence passed too.'
-        : 'First check passed. Close all Firefox windows, then open this check again. If this message repeats, do not use the app for live sales.'
+        ? 'Browser and storage checks passed. If you fully closed Chrome between checks, persistence passed too.'
+        : 'First check passed. Close all Chrome windows, then open this check again. If this message repeats, do not use the app for live sales.'
     }
   }
 } catch (error) { fail(error.message) }

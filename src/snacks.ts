@@ -4,6 +4,14 @@ export type Product = { id: number; name: string; price: number }
 export type Line = Product & { quantity: number }
 export type Sale = { id: number; at: Date; lines: Line[]; customer?: string }
 
+// A clock adjustment must never turn a new sale into an edit of an earlier one.
+export function nextSnackId(items: { id: number }[]) {
+  const used = new Set(items.map(item => item.id))
+  let id = Date.now()
+  while (used.has(id)) id++
+  return id
+}
+
 export const samples: Product[] = [
   { id: 1, name: 'شيبس', price: 3000 },
   { id: 2, name: 'بسكويت', price: 2000 },

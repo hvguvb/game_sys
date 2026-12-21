@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { after, before, test } from 'node:test'
+import { unzipSync, strFromU8 } from 'fflate'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
@@ -8,7 +9,7 @@ const offline = process.env.JUEGO_OFFLINE === '1'
 let server, browser
 before(async () => {
   if (!offline) server = await preview({ preview: { host: '127.0.0.1', port: 4198 } })
-  browser = await chromium.launch({ channel: 'msedge' })
+  browser = await chromium.launch({ channel: offline ? 'chrome' : 'msedge' })
 })
 after(async () => {
   await browser?.close()
@@ -57,6 +58,19 @@ test('Exact billing boundary with a custom hourly rate', async t => {
   }
   assert.match(await due('17T17:40:47.999'), /8,000/)
   assert.match(await due('17T17:40:48.000'), /8,500/)
+})
+
+test('Two sales with the same timestamp both count towards cash', async t => {
+  const { page, click } = await shift(t)
+  await page.locator('.snack-launch').click()
+  for (const quantity of ['1', '2']) {
+    await page.getByLabel('كمية شيبس').fill(quantity)
+    await click('تأكيد البيع')
+    await page.getByText('تم تسجيل البيع').waitFor()
+    await page.locator('.snacks .snack-title strong').filter({ hasText: quantity === '1' ? '3,000' : '9,000' }).waitFor()
+  }
+  await page.keyboard.press('Escape')
+  await page.locator('.receipts strong').filter({ hasText: '9,000' }).waitFor()
 })
 
 test('Closing an unfinished snack sale clears the customer and quantities', async t => {
@@ -144,7 +158,18 @@ test('Overnight shift, outage, credit, repayment and backup recovery', async t =
   await click('تنزيل نسخة احتياطية')
   const bytes = await readFile(await (await download).path())
   await click('إغلاق الإعدادات')
+  const closing = page.waitForEvent('download')
   await click('إغلاق يوم العمل')
+  const archive = await closing
+  assert.match(archive.suggestedFilename(), /^JUE-GO-2026-12-17-.*\.zip$/)
+  const files = unzipSync(await readFile(await archive.path()))
+  const file = ext => files[Object.keys(files).find(name => name.endsWith(ext))]
+  const auto = JSON.parse(strFromU8(file('.json')))
+  assert.ok(auto.days[0].closedAt)
+  assert.deepEqual(auto.pricing, JSON.parse(bytes).pricing)
+  const sheets = unzipSync(file('.xlsx'))
+  assert.match(strFromU8(sheets['xl/worksheets/sheet1.xml']), /<v>21500<\/v>/)
+  assert.match(strFromU8(sheets['xl/worksheets/sheet5.xml']), /<v>10500<\/v>/)
   await at('18T17:00:00')
   await click('فتح يوم العمل')
   await page.locator('.pause-all').waitFor()
@@ -175,9 +200,68 @@ test('Overnight shift, outage, credit, repayment and backup recovery', async t =
   const upload = buffer => page.locator('.backup input').setInputFiles({ name: 'test.json', mimeType: 'application/json', buffer })
   await upload(Buffer.from('{}'))
   await page.locator('.backup [role=alert]').waitFor()
-  await upload(bytes)
+  await upload(Buffer.from(file('.json')))
   await page.locator('.backup .replace').click()
   await page.locator('.restore-success').waitFor()
+  await page.locator('.day-files').waitFor()
   await page.reload()
   await amounts('21,500', '10,500')
+})
+
+// Chrome does not expose its private test directory on file URLs.
+if (offline) test('Offline retry after a cancelled folder picker and a restart', async t => {
+  const { page, click } = await shift(t)
+  await page.evaluate(() => {
+    window.showDirectoryPicker = async () => { throw new DOMException('Cancelled', 'AbortError') }
+  })
+  await click('الإعدادات')
+  await click('النسخ الاحتياطي')
+  await click('اختيار مجلد الحفظ')
+  await click('إغلاق الإعدادات')
+  const first = page.waitForEvent('download')
+  await click('إغلاق يوم العمل')
+  assert.match((await first).suggestedFilename(), /\.zip$/)
+  await page.reload()
+  const retry = page.waitForEvent('download')
+  await page.locator('.day-files button').click()
+  const files = unzipSync(await readFile(await (await retry).path()))
+  assert.equal(Object.keys(files).length, 2)
+  const key = Object.keys(files).find(name => name.endsWith('.json'))
+  const saved = JSON.parse(strFromU8(files[key]))
+  assert.equal(saved.days.length, 1)
+  assert.ok(saved.days[0].closedAt)
+})
+else test('Remember the export folder, save both files, and fall back if permission is lost', async t => {
+  const { page, click } = await shift(t)
+  // Substitute a browser-private directory for the native picker. No personal files are touched.
+  await page.evaluate(() => {
+    window.showDirectoryPicker = async () => (await navigator.storage.getDirectory())
+      .getDirectoryHandle('JUE-GO', { create: true })
+  })
+  await click('الإعدادات')
+  await click('النسخ الاحتياطي')
+  await click('اختيار مجلد الحفظ')
+  await page.locator('.backup').getByText('JUE-GO', { exact: true }).waitFor()
+  await click('إغلاق الإعدادات')
+  await page.reload()
+  await click('إغلاق يوم العمل')
+  await page.locator('.day-files button:enabled').waitFor()
+  assert.match(await page.locator('.day-files').innerText(), /Backups/)
+  const names = await page.evaluate(async () => {
+    const root = await (await navigator.storage.getDirectory()).getDirectoryHandle('JUE-GO')
+    const files = []
+    for (const name of ['Backups', 'Reports']) {
+      const dir = await root.getDirectoryHandle(name)
+      for await (const file of dir.values()) if ((await file.getFile()).size) files.push(file.name)
+    }
+    return files
+  })
+  assert.equal(names.length, 2)
+  assert.match(names[0], /\.json$/)
+  assert.match(names[1], /\.xlsx$/)
+  await page.evaluate(() => { FileSystemHandle.prototype.requestPermission = async () => 'denied' })
+  const fallback = page.waitForEvent('download')
+  await page.locator('.day-files button').click()
+  assert.match((await fallback).suggestedFilename(), /\.zip$/)
+  assert.match(await page.locator('.day-files').innerText(), /ZIP/)
 })

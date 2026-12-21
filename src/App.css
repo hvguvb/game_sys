@@ -51,6 +51,12 @@
 }
 .day-toggle:disabled { background: var(--sky); color: var(--sky-text); opacity: .8; }
 .day-toggle:not(:disabled):hover { box-shadow: 0 0 0 2px var(--accent); }
+.day-files {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 8px; margin-top: 12px; color: var(--text); font-size: 14px; overflow-wrap: anywhere;
+}
+.day-files button { padding: 7px 12px; background: var(--sage); color: var(--forest); border-radius: 4px; }
+.day-files button:disabled { opacity: .6; }
 .screen-heading { min-height: 76px; gap: 22px; }
 .counts { gap: 18px; font-size: 14px; font-weight: 500; color: var(--muted); }
 .pause-all { margin-right: auto; padding: 7px 14px; font-size: 14px; }

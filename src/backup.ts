@@ -10,11 +10,12 @@ const revision = z.int().check(z.gte(0), z.lt(Number.MAX_SAFE_INTEGER))
 const price = z.int().check(z.positive(), z.lte(999999999))
 const rates = z.strictObject({ 2: price, 3: price, 4: price })
 const product = { id, name, price }
+const uniqueIds = (items: { id: number }[]) => new Set(items.map(item => item.id)).size === items.length
 const catalog = z.array(z.strictObject(product)).check(
-  z.refine(items => new Set(items.map(item => item.id)).size === items.length))
+  z.refine(uniqueIds))
 const sale = z.strictObject({
   id, at: timestamp, customer: z.optional(name),
-  lines: z.array(z.strictObject({ ...product, quantity: id })).check(z.minLength(1)),
+  lines: z.array(z.strictObject({ ...product, quantity: id })).check(z.minLength(1), z.refine(uniqueIds)),
 })
 const entry = z.strictObject({
   name, amount, at: timestamp, kind: z.enum(['charge', 'repayment']),
@@ -36,7 +37,7 @@ const session = z.strictObject({
 
 const day = z.strictObject({
   revision, openedAt: timestamp, closedAt: z.nullable(timestamp), pausedAll: z.optional(z.boolean()),
-  products: z.optional(catalog), sales: z.optional(z.array(sale)), sessions: z.array(session),
+  products: z.optional(catalog), sales: z.optional(z.array(sale).check(z.refine(uniqueIds))), sessions: z.array(session),
   openingBalances: z.optional(z.array(z.strictObject({ name, amount }))),
   entries: z.optional(z.array(entry)),
 }).check(z.refine(value => {
@@ -63,12 +64,19 @@ export function parseBackup(text: string): Backup {
   return fileSchema.parse(JSON.parse(text))
 }
 
+export function backupJson(snapshot: Snapshot, createdAt = new Date().toISOString()) {
+  return JSON.stringify({ format, version, createdAt, days: snapshot.days, pricing: snapshot.pricing })
+}
+
 export function downloadBackup(snapshot: Snapshot) {
   const createdAt = new Date().toISOString()
-  const data = JSON.stringify({ format, version, createdAt, days: snapshot.days, pricing: snapshot.pricing })
-  const file = new Blob([data], { type: 'application/json' })
+  const file = new Blob([backupJson(snapshot, createdAt)], { type: 'application/json' })
+  downloadFile('JUE-GO-' + createdAt.replace(/[:.]/g, '-') + '.json', file)
+}
+
+export function downloadFile(name: string, file: Blob) {
   const link = document.createElement('a')
-  link.download = 'JUE-GO-' + createdAt.replace(/[:.]/g, '-') + '.json'
+  link.download = name
   link.href = URL.createObjectURL(file)
   document.body.append(link)
   link.click()

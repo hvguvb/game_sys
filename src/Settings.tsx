@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { BackupPanel } from './BackupPanel'
 import { accessPricing, type Pricing, type Snapshot } from './businessDay'
 import { cleanName } from './debts'
+import { nextSnackId } from './snacks'
 import './settings.css'
 
 type Props = {
@@ -93,7 +94,7 @@ export function Settings({ pricing, focusProducts, close, saved, restored }: Pro
           <input {...priceInput} aria-label="سعر القطعة" name={'price-' + item.id} placeholder="السعر" defaultValue={item.price || ''} />
           <button type="button" className="remove" onClick={() => setProducts(products.filter(p => p.id !== item.id))}>حذف</button>
         </div>)}
-        <button type="button" onClick={() => setProducts([...products, { id: Date.now(), name: '', price: 0 }])}>+ إضافة منتج</button>
+        <button type="button" onClick={() => setProducts([...products, { id: nextSnackId(products), name: '', price: 0 }])}>+ إضافة منتج</button>
       </fieldset>
       <footer>
         {error && <p className="error" role="alert">{error}</p>}

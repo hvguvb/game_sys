@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { downloadBackup, parseBackup, type Backup } from './backup'
-import { readSnapshot, restoreSnapshot, type Snapshot } from './businessDay'
+import { canChooseFolder, chooseFolder } from './closeDay'
+import { exportFolder, readSnapshot, restoreSnapshot, type Snapshot } from './businessDay'
 import { balances } from './debts'
 
 type Props = {
@@ -37,6 +38,25 @@ export function BackupPanel({ busy, setBusy, restored }: Props) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const imported = preview && summary(preview.backup)
+
+  const [folder, setFolder] = useState('')
+  useEffect(() => {
+    exportFolder().then(dir => setFolder(dir?.name ?? '')).catch(() => setError('تعذّر قراءة مجلد الحفظ.'))
+  }, [])
+
+  async function changeFolder(reset: boolean) {
+    setBusy(true)
+    setError('')
+    try {
+      const dir = await (reset ? exportFolder(null) : chooseFolder())
+      setFolder(dir?.name ?? '')
+    } catch (reason) {
+      if (!(reason instanceof DOMException && reason.name === 'AbortError'))
+        setError('تعذّر اختيار المجلد. تأكد من صلاحية الكتابة وحاول مجدداً.')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function download() {
     setBusy(true)
@@ -88,6 +108,16 @@ export function BackupPanel({ busy, setBusy, restored }: Props) {
   }
 
   return <section className="backup">
+    {!preview && <>
+      <h3>الحفظ التلقائي عند إغلاق يوم العمل</h3>
+      <p>{folder ? <>المجلد <bdi>{folder}</bdi> · النسخ في Backups والتقارير في Reports</>
+        : 'يتم تنزيل ملف ZIP واحد يحتوي على نسخة JSON وتقرير Excel لكل يوم عمل.'}</p>
+      {canChooseFolder && <div className="backup-actions">
+        <button disabled={busy} onClick={() => changeFolder(false)}>{folder ? 'تغيير المجلد' : 'اختيار مجلد الحفظ'}</button>
+        {folder && <button disabled={busy} onClick={() => changeFolder(true)}>استخدام التنزيلات</button>}
+      </div>}
+      <h3>النسخ والاستعادة يدوياً</h3>
+    </>}
     {!preview && <p>تشمل النسخة كل البيانات المحفوظة، بما فيها الجلسات والديون والأسعار.</p>}
     <div className="backup-actions">
       <button className="save" disabled={busy} onClick={download}>تنزيل نسخة احتياطية</button>
