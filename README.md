@@ -13,6 +13,6 @@ Use Node.js and npm on the development computer. Run `npm ci` and then `npm run 
 
 ## Installation and records
 
-Extract the ZIP on the lounge laptop and follow [the setup guide](scripts/README.txt). Use the same Windows account, Chrome profile and application path every day. Chrome stores live records in IndexedDB. Export a JSON backup before moving or updating the app.
+Extract the ZIP on the lounge laptop and follow [the setup guide](scripts/README.txt). A short [Arabic owner guide](scripts/Owner-Guide-ar.txt) is included. Use the same Windows account, Chrome profile and application path every day. Chrome stores live records in IndexedDB. Export a JSON backup before moving or updating the app.
 
 Closing a day exports a full JSON backup and an Excel report for that day. If the selected folder is unavailable, check Chrome downloads for a ZIP containing both files. Extract the JSON to restore records. Restoring replaces the current data. Keep backups private and copy them to separate storage.

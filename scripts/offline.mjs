@@ -26,7 +26,7 @@ const html = files.find(f => f.fileName === 'index.html').source
 
 await mkdir(output, { recursive: true })
 await writeFile(output + '/JUE-GO.html', html)
-const extras = ['Install.vbs', 'README.txt', 'Check.html']
+const extras = ['Install.vbs', 'README.txt', 'Check.html', 'Owner-Guide-ar.txt']
 for (const name of extras) await copyFile('scripts/' + name, output + '/' + name)
 
 const packages = ['react', 'react-dom', 'scheduler', 'lucide-react', 'zod', 'fflate',

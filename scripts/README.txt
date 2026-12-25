@@ -1,5 +1,7 @@
 JUE-GO | Offline setup
 
+For everyday use, see Owner-Guide-ar.txt in this folder.
+
 1. On the old dashboard, export a JSON backup in Settings if you have any records.
 2. Copy the ZIP to the lounge computer and extract it to a local folder.
 3. On Windows 10, use an up-to-date installation of Google Chrome.
