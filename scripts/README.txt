@@ -4,11 +4,12 @@ JUE-GO | Offline setup
 2. Copy the ZIP to the lounge computer and extract it to a local folder.
 3. On Windows 10, use an up-to-date installation of Google Chrome.
 4. Double-click Install.vbs. It copies the app to %LOCALAPPDATA%\JUE-GO and creates a desktop shortcut.
+   If it asks for Chrome's location, right-click the Chrome shortcut, choose Properties, and copy the Target path ending in chrome.exe. Paste only the executable path, without any extra arguments. If Chrome is not installed, install it before running this setup.
 5. Open Check.html in Chrome twice, fully closing Chrome between runs. Check that the second run passes.
 6. Open the desktop shortcut in a regular Chrome window. Keep using the same Windows account, Chrome profile and file location. Never run from inside the ZIP.
 7. Use a separate Chrome profile for testing. Open a test business day, pause a screen, close Chrome completely and reopen the shortcut. Verify the paused screen is still there. Check backup export and restore. Switch back to the regular profile for real sales. Restore your original backup only after checking the preview. Restore replaces local records.
 
-If scripts are disabled or Chrome is in a custom location, copy the extracted folder to a permanent local location and open JUE-GO.html with Chrome each time.
+If scripts are disabled, copy the extracted folder to a permanent local location and open JUE-GO.html with Chrome each time.
 
 Closing a day saves a full JSON backup and an Arabic Excel report for that shift.
 By default, check Chrome downloads for one ZIP and extract it before restoring the JSON.

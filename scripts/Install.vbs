@@ -1,16 +1,42 @@
 Option Explicit
-Dim shell, fs, folder, source, chrome, shortcut, app, path
+Dim shell, fs, folder, source, chrome, shortcut, app, path, key, candidate
 Set shell = CreateObject("WScript.Shell")
 Set fs = CreateObject("Scripting.FileSystemObject")
 source = fs.GetParentFolderName(WScript.ScriptFullName)
 folder = shell.ExpandEnvironmentStrings("%LOCALAPPDATA%") & "\JUE-GO"
 app = folder & "\JUE-GO.html"
+chrome = ""
 For Each path In Array("%ProgramFiles%\Google\Chrome\Application", "%ProgramFiles(x86)%\Google\Chrome\Application", "%LOCALAPPDATA%\Google\Chrome\Application")
-  chrome = shell.ExpandEnvironmentStrings(path) & "\chrome.exe"
-  If fs.FileExists(chrome) Then Exit For
+  candidate = shell.ExpandEnvironmentStrings(path) & "\chrome.exe"
+  If fs.FileExists(candidate) Then
+    chrome = candidate
+    Exit For
+  End If
 Next
-If Not fs.FileExists(chrome) Then
-  MsgBox "Chrome was not found in its standard locations. See README.txt.", 48, "JUE-GO"
+
+' Chrome can also be installed in a custom folder registered with Windows.
+If chrome = "" Then
+  For Each key In Array("HKCU\Software\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe\", "HKLM\Software\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe\", "HKLM\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe\")
+    On Error Resume Next
+    candidate = shell.RegRead(key)
+    If Err.Number <> 0 Then candidate = ""
+    Err.Clear
+    On Error GoTo 0
+    candidate = Replace(candidate, Chr(34), "")
+    If fs.FileExists(candidate) Then
+      chrome = candidate
+      Exit For
+    End If
+  Next
+End If
+
+If chrome = "" Then
+  candidate = InputBox("Chrome was not found automatically. Right-click the Chrome shortcut, open Properties, and paste the Target path to chrome.exe here. Leave empty to cancel.", "JUE-GO")
+  candidate = Replace(Trim(candidate), Chr(34), "")
+  If fs.FileExists(candidate) Then chrome = candidate
+End If
+If chrome = "" Then
+  MsgBox "Chrome was not found. See README.txt for manual setup.", 48, "JUE-GO"
   WScript.Quit 1
 End If
 If CInt(Split(fs.GetFileVersion(chrome), ".")(0)) < 109 Then
