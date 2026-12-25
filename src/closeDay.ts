@@ -36,7 +36,9 @@ export async function exportDay(closed: BusinessDay) {
   const snapshot = await readSnapshot()
   const day = snapshot.days.find(d => d.revision === closed.revision && d.closedAt && +d.closedAt === Number(closed.closedAt))
   if (!day) throw new Error('Day changed')
-  const key = 'JUE-GO-' + dateKey(day.openedAt) + '-' + day.openedAt.toTimeString().slice(0, 8).replaceAll(':', '') + '-' + Date.now()
+  // Keep each export distinct even when the laptop clock repeats a time.
+  const suffix = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, '0')
+  const key = 'JUE-GO-' + dateKey(day.openedAt) + '-' + day.openedAt.toTimeString().slice(0, 8).replaceAll(':', '') + '-' + Date.now() + '-' + suffix
   const json = strToU8(backupJson(snapshot))
   const excel = dayReport(day)
   const backup = key + '.json'
