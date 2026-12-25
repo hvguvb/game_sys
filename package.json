@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "npm run build && node --test tests/shift.test.mjs",
+    "test:offline": "npm run offline && node scripts/test-offline.mjs",
     "offline": "tsc -b && node scripts/offline.mjs"
   },
   "dependencies": {

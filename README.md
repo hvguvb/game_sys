@@ -9,14 +9,7 @@ Use Node.js and npm on the development computer. Run `npm ci` and then `npm run 
 - `npm run lint` checks the source.
 - `npm test` builds the web app and runs the shift tests in Microsoft Edge.
 - `npm run offline` creates the standalone app and refreshes `release/JUE-GO-Offline.zip`.
-
-To test the standalone build in Google Chrome with the network disabled, run these commands in PowerShell after building it.
-
-```powershell
-$env:JUEGO_OFFLINE = '1'
-try { node --test tests/shift.test.mjs }
-finally { Remove-Item Env:JUEGO_OFFLINE }
-```
+- `npm run test:offline` builds the standalone app and tests it in Chrome with networking disabled.
 
 ## Installation and records
 
